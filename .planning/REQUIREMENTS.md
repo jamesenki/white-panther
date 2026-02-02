@@ -87,35 +87,35 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REC-01 | TBD | Pending |
-| REC-02 | TBD | Pending |
-| REC-03 | TBD | Pending |
-| REC-04 | TBD | Pending |
-| REC-05 | TBD | Pending |
-| REC-06 | TBD | Pending |
-| USR-01 | TBD | Pending |
-| USR-02 | TBD | Pending |
-| USR-03 | TBD | Pending |
-| USR-04 | TBD | Pending |
-| USR-05 | TBD | Pending |
-| USR-06 | TBD | Pending |
-| USR-07 | TBD | Pending |
-| ATT-01 | TBD | Pending |
-| ATT-02 | TBD | Pending |
-| ATT-03 | TBD | Pending |
-| ATT-04 | TBD | Pending |
-| ATT-05 | TBD | Pending |
-| ATT-06 | TBD | Pending |
-| ATT-07 | TBD | Pending |
-| ATT-08 | TBD | Pending |
-| ATT-09 | TBD | Pending |
-| MAT-01 | TBD | Pending |
-| MAT-02 | TBD | Pending |
-| MAT-03 | TBD | Pending |
-| MAT-04 | TBD | Pending |
-| AI-01 | TBD | Pending |
-| AI-02 | TBD | Pending |
-| AI-03 | TBD | Pending |
+| REC-01 | Phase 3 | Pending |
+| REC-02 | Phase 2 | Pending |
+| REC-03 | Phase 2 | Pending |
+| REC-04 | Phase 2 | Pending |
+| REC-05 | Phase 2 | Pending |
+| REC-06 | Phase 2 | Pending |
+| USR-01 | Phase 3 | Pending |
+| USR-02 | Phase 3 | Pending |
+| USR-03 | Phase 3 | Pending |
+| USR-04 | Phase 3 | Pending |
+| USR-05 | Phase 3 | Pending |
+| USR-06 | Phase 3 | Pending |
+| USR-07 | Phase 3 | Pending |
+| ATT-01 | Phase 1 | Pending |
+| ATT-02 | Phase 1 | Pending |
+| ATT-03 | Phase 1 | Pending |
+| ATT-04 | Phase 1 | Pending |
+| ATT-05 | Phase 1 | Pending |
+| ATT-06 | Phase 1 | Pending |
+| ATT-07 | Phase 1 | Pending |
+| ATT-08 | Phase 1 | Pending |
+| ATT-09 | Phase 1 | Pending |
+| MAT-01 | Phase 4 | Pending |
+| MAT-02 | Phase 4 | Pending |
+| MAT-03 | Phase 4 | Pending |
+| MAT-04 | Phase 4 | Pending |
+| AI-01 | Phase 4 | Pending |
+| AI-02 | Phase 4 | Pending |
+| AI-03 | Phase 4 | Pending |
 
 ---
-*Last updated: 2026-02-02 after requirements definition*
+*Last updated: 2026-02-02 after roadmap creation*
