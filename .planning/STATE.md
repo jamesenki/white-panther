@@ -9,10 +9,10 @@ See: .planning/PROJECT.md (updated 2026-02-02)
 
 ## Current Position
 
-Phase: 0 of 4 (Ready to plan Phase 1)
-Plan: 0 of 0 in current phase
-Status: Ready to plan
-Last activity: 2026-02-02 - Roadmap created
+Phase: 1 of 4 (Attorney Portal)
+Plan: 0 of 3 in current phase
+Status: Ready to execute
+Last activity: 2026-02-02 - Phase 1 plans created
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -56,8 +56,17 @@ None yet.
 - Research flagged: Multi-state attorney licensing rules vary - may need legal counsel (Phase 4)
 - Legal gap: Privilege attachment timing needs legal counsel opinion
 
+## Phase 1 Plan Structure
+
+**Wave 1 (Foundation):**
+- 01-01-PLAN.md: Initialize Next.js, Supabase auth, attorney profile (ATT-01, ATT-02)
+
+**Wave 2 (Features - can run parallel):**
+- 01-02-PLAN.md: Case list, detail, accept/reject workflow (ATT-03, ATT-04, ATT-05, ATT-06, ATT-09)
+- 01-03-PLAN.md: AI case notes, push notifications (ATT-07, ATT-08)
+
 ## Session Continuity
 
 Last session: 2026-02-02
-Stopped at: Roadmap created, ready to plan Phase 1
-Resume file: None
+Stopped at: Phase 1 plans created, ready to execute
+Resume file: .planning/phases/01-attorney-portal/01-01-PLAN.md

@@ -27,12 +27,12 @@ White Panther delivers attorney-client privilege protection for evidence capture
   3. Attorney sees case list with AI summary and limited client info (no PII before acceptance)
   4. Attorney can accept case (async or live) and then sees full client details
   5. Attorney receives push/SMS notification for live-tier matches
-**Plans**: TBD
+**Plans**: 3 plans in 2 waves
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
-- [ ] 01-03: TBD
+- [ ] 01-01-PLAN.md - Foundation, authentication, and attorney profile (Wave 1)
+- [ ] 01-02-PLAN.md - Case management with accept/reject workflow (Wave 2)
+- [ ] 01-03-PLAN.md - AI case notes and push notifications (Wave 2)
 
 ### Phase 2: Upload Pipeline
 **Goal**: Evidence uploads are bulletproof - survive app crashes, phone seizure, network interruption - with full chain of custody
@@ -90,7 +90,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Attorney Portal | 0/3 | Not started | - |
+| 1. Attorney Portal | 0/3 | Planned | - |
 | 2. Upload Pipeline | 0/2 | Not started | - |
 | 3. Mobile App | 0/3 | Not started | - |
 | 4. Matching & AI | 0/2 | Not started | - |
