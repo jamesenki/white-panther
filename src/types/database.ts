@@ -69,6 +69,198 @@ export type Database = {
         }
         Relationships: []
       }
+      users: {
+        Row: {
+          id: string
+          user_id: string | null
+          email: string | null
+          full_name: string | null
+          phone: string | null
+          language_preference: string
+          tier: 'standard' | 'premium'
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          full_name?: string | null
+          phone?: string | null
+          language_preference?: string
+          tier?: 'standard' | 'premium'
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          email?: string | null
+          full_name?: string | null
+          phone?: string | null
+          language_preference?: string
+          tier?: 'standard' | 'premium'
+          created_at?: string
+        }
+        Relationships: []
+      }
+      cases: {
+        Row: {
+          id: string
+          user_id: string
+          attorney_id: string | null
+          incident_type: string | null
+          incident_timestamp: string | null
+          incident_location_lat: number | null
+          incident_location_lng: number | null
+          incident_location_address: string | null
+          ai_summary: string | null
+          ai_classification_confidence: number | null
+          status: 'pending' | 'matched' | 'accepted' | 'live' | 'resolved' | 'closed' | 'rejected'
+          matched_at: string | null
+          accepted_at: string | null
+          resolved_at: string | null
+          client_tier: 'standard' | 'premium'
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          attorney_id?: string | null
+          incident_type?: string | null
+          incident_timestamp?: string | null
+          incident_location_lat?: number | null
+          incident_location_lng?: number | null
+          incident_location_address?: string | null
+          ai_summary?: string | null
+          ai_classification_confidence?: number | null
+          status?: 'pending' | 'matched' | 'accepted' | 'live' | 'resolved' | 'closed' | 'rejected'
+          matched_at?: string | null
+          accepted_at?: string | null
+          resolved_at?: string | null
+          client_tier?: 'standard' | 'premium'
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          attorney_id?: string | null
+          incident_type?: string | null
+          incident_timestamp?: string | null
+          incident_location_lat?: number | null
+          incident_location_lng?: number | null
+          incident_location_address?: string | null
+          ai_summary?: string | null
+          ai_classification_confidence?: number | null
+          status?: 'pending' | 'matched' | 'accepted' | 'live' | 'resolved' | 'closed' | 'rejected'
+          matched_at?: string | null
+          accepted_at?: string | null
+          resolved_at?: string | null
+          client_tier?: 'standard' | 'premium'
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      evidence: {
+        Row: {
+          id: string
+          case_id: string
+          type: 'video' | 'photo' | 'audio' | 'document'
+          storage_key: string
+          storage_url: string | null
+          thumbnail_url: string | null
+          duration_seconds: number | null
+          file_size_bytes: number | null
+          mime_type: string | null
+          upload_status: 'uploading' | 'processing' | 'ready' | 'failed'
+          metadata: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          case_id: string
+          type: 'video' | 'photo' | 'audio' | 'document'
+          storage_key: string
+          storage_url?: string | null
+          thumbnail_url?: string | null
+          duration_seconds?: number | null
+          file_size_bytes?: number | null
+          mime_type?: string | null
+          upload_status?: 'uploading' | 'processing' | 'ready' | 'failed'
+          metadata?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          case_id?: string
+          type?: 'video' | 'photo' | 'audio' | 'document'
+          storage_key?: string
+          storage_url?: string | null
+          thumbnail_url?: string | null
+          duration_seconds?: number | null
+          file_size_bytes?: number | null
+          mime_type?: string | null
+          upload_status?: 'uploading' | 'processing' | 'ready' | 'failed'
+          metadata?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
+      emergency_contacts: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          phone: string
+          relationship: string | null
+          priority: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          phone: string
+          relationship?: string | null
+          priority?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          phone?: string
+          relationship?: string | null
+          priority?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      case_rejections: {
+        Row: {
+          id: string
+          case_id: string
+          attorney_id: string
+          reason: string | null
+          rejected_at: string
+        }
+        Insert: {
+          id?: string
+          case_id: string
+          attorney_id: string
+          reason?: string | null
+          rejected_at?: string
+        }
+        Update: {
+          id?: string
+          case_id?: string
+          attorney_id?: string
+          reason?: string | null
+          rejected_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -85,6 +277,59 @@ export type Database = {
   }
 }
 
+// Convenience type exports
 export type Attorney = Database['public']['Tables']['attorneys']['Row']
 export type AttorneyInsert = Database['public']['Tables']['attorneys']['Insert']
 export type AttorneyUpdate = Database['public']['Tables']['attorneys']['Update']
+
+export type User = Database['public']['Tables']['users']['Row']
+export type UserInsert = Database['public']['Tables']['users']['Insert']
+export type UserUpdate = Database['public']['Tables']['users']['Update']
+
+export type Case = Database['public']['Tables']['cases']['Row']
+export type CaseInsert = Database['public']['Tables']['cases']['Insert']
+export type CaseUpdate = Database['public']['Tables']['cases']['Update']
+
+export type Evidence = Database['public']['Tables']['evidence']['Row']
+export type EvidenceInsert = Database['public']['Tables']['evidence']['Insert']
+export type EvidenceUpdate = Database['public']['Tables']['evidence']['Update']
+
+export type EmergencyContact = Database['public']['Tables']['emergency_contacts']['Row']
+export type EmergencyContactInsert = Database['public']['Tables']['emergency_contacts']['Insert']
+export type EmergencyContactUpdate = Database['public']['Tables']['emergency_contacts']['Update']
+
+export type CaseRejection = Database['public']['Tables']['case_rejections']['Row']
+export type CaseRejectionInsert = Database['public']['Tables']['case_rejections']['Insert']
+export type CaseRejectionUpdate = Database['public']['Tables']['case_rejections']['Update']
+
+// Composite types for different views
+
+// Case with limited info (for list view - no PII before acceptance)
+export type CaseWithLimitedInfo = Case & {
+  evidence_count: number
+}
+
+// Case with full info (for detail view after acceptance - includes user + emergency contacts)
+export type CaseWithFullInfo = Case & {
+  user: User | null
+  emergency_contacts: EmergencyContact[]
+  evidence: Evidence[]
+}
+
+// Case status type
+export type CaseStatus = Case['status']
+
+// Incident type for categorization
+export type IncidentType =
+  | 'traffic_stop'
+  | 'arrest'
+  | 'protest'
+  | 'ice_encounter'
+  | 'workplace_raid'
+  | 'other'
+
+// Attorney tier type
+export type AttorneyTier = Attorney['tier_commitment']
+
+// Client tier type
+export type ClientTier = User['tier']
