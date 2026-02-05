@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-02)
 ## Current Position
 
 Phase: 1 of 4 (Attorney Portal)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In progress
-Last activity: 2026-02-05 - Completed 01-01-PLAN.md
+Last activity: 2026-02-05 - Completed 01-02-PLAN.md
 
-Progress: [███░░░░░░░] 8% (1/12 total plans)
+Progress: [█████░░░░░] 17% (2/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: 28 min
-- Total execution time: 0.5 hours
+- Total plans completed: 2
+- Average duration: 20 min
+- Total execution time: 0.65 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-attorney-portal | 1/3 | 28 min | 28 min |
+| 01-attorney-portal | 2/3 | 39 min | 20 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (28min)
-- Trend: N/A (first plan)
+- Last 5 plans: 01-01 (28min), 01-02 (11min)
+- Trend: Improving (faster execution)
 
 *Updated after each plan completion*
 
@@ -52,6 +52,12 @@ Recent decisions affecting current work:
 - TEXT[] arrays for jurisdictions/specializations (no join tables needed)
 - Middleware for route protection (centralized auth checks)
 
+**New decisions from 01-02:**
+- PII protected by RLS: client info only visible after case acceptance
+- Evidence always visible for any accessible case
+- Rejection limits: standard=5, priority=10, live=3 per month
+- Go Live requires both attorney live tier AND client premium tier
+
 ### Pending Todos
 
 None yet.
@@ -64,7 +70,7 @@ None yet.
 
 **User setup required:**
 - Supabase project needs to be created and configured
-- SQL migration needs to be run in Supabase SQL editor
+- SQL migrations need to be run in Supabase SQL editor (00001 + 00002)
 - Email auth provider needs to be enabled
 
 ## Phase 1 Plan Structure
@@ -73,11 +79,11 @@ None yet.
 - [x] 01-01-PLAN.md: Initialize Next.js, Supabase auth, attorney profile (ATT-01, ATT-02) - COMPLETE
 
 **Wave 2 (Features - can run parallel):**
-- [ ] 01-02-PLAN.md: Case list, detail, accept/reject workflow (ATT-03, ATT-04, ATT-05, ATT-06, ATT-09)
+- [x] 01-02-PLAN.md: Case list, detail, accept/reject workflow (ATT-03, ATT-04, ATT-05, ATT-06, ATT-09) - COMPLETE
 - [ ] 01-03-PLAN.md: AI case notes, push notifications (ATT-07, ATT-08)
 
 ## Session Continuity
 
-Last session: 2026-02-05 13:24:44Z
-Stopped at: Completed 01-01-PLAN.md (foundation, auth, profile)
-Resume file: .planning/phases/01-attorney-portal/01-02-PLAN.md
+Last session: 2026-02-05 14:16:59Z
+Stopped at: Completed 01-02-PLAN.md (case management, accept/reject)
+Resume file: .planning/phases/01-attorney-portal/01-03-PLAN.md
