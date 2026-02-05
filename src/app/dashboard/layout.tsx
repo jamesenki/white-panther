@@ -36,6 +36,7 @@ export default async function DashboardLayout({
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/dashboard/cases', label: 'Cases' },
     { href: '/dashboard/profile', label: 'Profile' },
+    { href: '/dashboard/settings', label: 'Settings' },
   ]
 
   return (
