@@ -6,6 +6,18 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+// Custom types for AI case notes
+export type LegalIssue = {
+  issue: string
+  severity: 'low' | 'medium' | 'high'
+  explanation: string
+}
+
+export type TimelineEvent = {
+  time: string
+  event: string
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -261,6 +273,189 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_case_notes: {
+        Row: {
+          id: string
+          case_id: string
+          summary: string | null
+          timeline: TimelineEvent[]
+          key_facts: string[]
+          recommended_actions: string[]
+          legal_issues: LegalIssue[]
+          client_exposure: string | null
+          evidence_assessment: string | null
+          model_used: string | null
+          confidence_score: number | null
+          generated_at: string
+          attorney_reviewed: boolean
+          attorney_notes: string | null
+          reviewed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          case_id: string
+          summary?: string | null
+          timeline?: TimelineEvent[]
+          key_facts?: string[]
+          recommended_actions?: string[]
+          legal_issues?: LegalIssue[]
+          client_exposure?: string | null
+          evidence_assessment?: string | null
+          model_used?: string | null
+          confidence_score?: number | null
+          generated_at?: string
+          attorney_reviewed?: boolean
+          attorney_notes?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          case_id?: string
+          summary?: string | null
+          timeline?: TimelineEvent[]
+          key_facts?: string[]
+          recommended_actions?: string[]
+          legal_issues?: LegalIssue[]
+          client_exposure?: string | null
+          evidence_assessment?: string | null
+          model_used?: string | null
+          confidence_score?: number | null
+          generated_at?: string
+          attorney_reviewed?: boolean
+          attorney_notes?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'ai_case_notes_case_id_fkey'
+            columns: ['case_id']
+            referencedRelation: 'cases'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      notification_subscriptions: {
+        Row: {
+          id: string
+          attorney_id: string
+          push_enabled: boolean
+          push_subscription: Json | null
+          sms_enabled: boolean
+          sms_phone: string | null
+          sms_verified: boolean
+          email_enabled: boolean
+          notify_new_matches: boolean
+          notify_live_matches: boolean
+          notify_case_updates: boolean
+          quiet_hours_start: string | null
+          quiet_hours_end: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          attorney_id: string
+          push_enabled?: boolean
+          push_subscription?: Json | null
+          sms_enabled?: boolean
+          sms_phone?: string | null
+          sms_verified?: boolean
+          email_enabled?: boolean
+          notify_new_matches?: boolean
+          notify_live_matches?: boolean
+          notify_case_updates?: boolean
+          quiet_hours_start?: string | null
+          quiet_hours_end?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          attorney_id?: string
+          push_enabled?: boolean
+          push_subscription?: Json | null
+          sms_enabled?: boolean
+          sms_phone?: string | null
+          sms_verified?: boolean
+          email_enabled?: boolean
+          notify_new_matches?: boolean
+          notify_live_matches?: boolean
+          notify_case_updates?: boolean
+          quiet_hours_start?: string | null
+          quiet_hours_end?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notification_subscriptions_attorney_id_fkey'
+            columns: ['attorney_id']
+            referencedRelation: 'attorneys'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      notification_log: {
+        Row: {
+          id: string
+          attorney_id: string
+          case_id: string | null
+          channel: 'push' | 'sms' | 'email'
+          status: 'sent' | 'delivered' | 'failed' | 'clicked'
+          message_type: string | null
+          payload: Json | null
+          sent_at: string
+          delivered_at: string | null
+          clicked_at: string | null
+          error_message: string | null
+        }
+        Insert: {
+          id?: string
+          attorney_id: string
+          case_id?: string | null
+          channel: 'push' | 'sms' | 'email'
+          status?: 'sent' | 'delivered' | 'failed' | 'clicked'
+          message_type?: string | null
+          payload?: Json | null
+          sent_at?: string
+          delivered_at?: string | null
+          clicked_at?: string | null
+          error_message?: string | null
+        }
+        Update: {
+          id?: string
+          attorney_id?: string
+          case_id?: string | null
+          channel?: 'push' | 'sms' | 'email'
+          status?: 'sent' | 'delivered' | 'failed' | 'clicked'
+          message_type?: string | null
+          payload?: Json | null
+          sent_at?: string
+          delivered_at?: string | null
+          clicked_at?: string | null
+          error_message?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notification_log_attorney_id_fkey'
+            columns: ['attorney_id']
+            referencedRelation: 'attorneys'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notification_log_case_id_fkey'
+            columns: ['case_id']
+            referencedRelation: 'cases'
+            referencedColumns: ['id']
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -301,6 +496,18 @@ export type EmergencyContactUpdate = Database['public']['Tables']['emergency_con
 export type CaseRejection = Database['public']['Tables']['case_rejections']['Row']
 export type CaseRejectionInsert = Database['public']['Tables']['case_rejections']['Insert']
 export type CaseRejectionUpdate = Database['public']['Tables']['case_rejections']['Update']
+
+export type AICaseNotes = Database['public']['Tables']['ai_case_notes']['Row']
+export type AICaseNotesInsert = Database['public']['Tables']['ai_case_notes']['Insert']
+export type AICaseNotesUpdate = Database['public']['Tables']['ai_case_notes']['Update']
+
+export type NotificationSubscription = Database['public']['Tables']['notification_subscriptions']['Row']
+export type NotificationSubscriptionInsert = Database['public']['Tables']['notification_subscriptions']['Insert']
+export type NotificationSubscriptionUpdate = Database['public']['Tables']['notification_subscriptions']['Update']
+
+export type NotificationLog = Database['public']['Tables']['notification_log']['Row']
+export type NotificationLogInsert = Database['public']['Tables']['notification_log']['Insert']
+export type NotificationLogUpdate = Database['public']['Tables']['notification_log']['Update']
 
 // Composite types for different views
 
