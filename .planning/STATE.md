@@ -5,33 +5,33 @@
 See: .planning/PROJECT.md (updated 2026-02-02)
 
 **Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** Phase 2 - Upload Pipeline (IN PROGRESS)
+**Current focus:** Phase 2 - Upload Pipeline (COMPLETE)
 
 ## Current Position
 
 Phase: 2 of 4 (Upload Pipeline)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-02-05 - Completed 02-01-PLAN.md (Upload Infrastructure)
+Plan: 2 of 2 in current phase
+Status: Phase complete
+Last activity: 2026-02-05 - Completed 02-02-PLAN.md (Resumable Uploads + Hash Verification)
 
-Progress: [███████░░░] 33% (4/12 total plans)
+Progress: [████████░░] 42% (5/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: 20 min
-- Total execution time: 1.3 hours
+- Total plans completed: 5
+- Average duration: 19 min
+- Total execution time: 1.6 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-attorney-portal | 3/3 | 74 min | 25 min |
-| 02-upload-pipeline | 1/2 | 6 min | 6 min |
+| 02-upload-pipeline | 2/2 | 21 min | 11 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (28min), 01-02 (11min), 01-03 (35min), 02-01 (6min)
+- Last 5 plans: 01-02 (11min), 01-03 (35min), 02-01 (6min), 02-02 (15min)
 - Trend: Fast execution
 
 *Updated after each plan completion*
@@ -71,6 +71,11 @@ Recent decisions affecting current work:
 - privilege_confirmed_at set on server receipt (client completion callback)
 - Separate audit log table for chain of custody compliance per ISO/IEC 27037
 
+**New decisions from 02-02:**
+- Merkle-like hash combination: Final file hash computed by combining chunk hashes in order
+- Client computes chunk hashes during TUS upload, server combines for verification
+- Audit trail access is itself logged for full transparency
+
 ### Pending Todos
 
 None yet.
@@ -89,13 +94,28 @@ None yet.
 - Twilio account created for SMS fallback (optional)
 - Cloudflare Stream account with API token (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_STREAM_API_TOKEN, CLOUDFLARE_STREAM_SUBDOMAIN)
 
-## Phase 2 Plan Structure
+## Phase 2 Summary (Complete)
 
-**Wave 1 (Foundation):**
-- [x] 02-01-PLAN.md: Upload infrastructure - Cloudflare Stream integration, chain of custody schema
+Phase 2 (Upload Pipeline) is now complete with all 2 plans executed:
 
-**Wave 2 (Features - depends on Wave 1):**
-- [ ] 02-02-PLAN.md: Resumable uploads - chunked upload API, hash verification, audit trail API
+1. **02-01**: Upload Infrastructure - Cloudflare Stream integration, chain of custody schema
+2. **02-02**: Resumable Uploads - chunked upload API, hash verification, audit trail API
+
+**All REC user stories implemented:**
+- REC-02: Auto-upload during capture (infrastructure ready, client integration in Phase 3)
+- REC-03: Resume after crash/interruption (chunk tracking + resume endpoint)
+- REC-04: Privilege confirmation on receipt (privilege_confirmed_at field + audit log)
+- REC-05: GPS + timestamp capture (capture_gps_lat/lng, capture_timestamp fields)
+- REC-06: Chain of custody (SHA-256 hash verification + evidence_audit_log + access logging)
+
+**API Endpoints:**
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| /api/upload/initiate | POST | Start upload, get TUS URL |
+| /api/upload/chunk | POST | Record chunk metadata |
+| /api/upload/resume | GET | Get upload state for resumption |
+| /api/upload/complete | POST | Cloudflare webhook / client completion |
+| /api/evidence/[id]/audit | GET | Chain of custody for attorneys |
 
 ## Phase 1 Summary (Complete)
 
@@ -116,18 +136,8 @@ Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
 - ATT-08: Push/SMS notifications for case matches
 - ATT-09: View full client info after acceptance
 
-## Phase 2 Requirements Coverage
-
-| Requirement | Plan | Coverage |
-|-------------|------|----------|
-| REC-02: Auto-upload during capture | 02-01, 02-02 | Infrastructure ready (client integration in Phase 3) |
-| REC-03: Resume after crash/interruption | 02-02 | Chunk tracking + resume endpoint |
-| REC-04: Privilege confirmation on receipt | 02-01 | COMPLETE: privilege_confirmed_at field + audit log |
-| REC-05: GPS + timestamp capture | 02-01 | COMPLETE: capture_gps_lat/lng, capture_timestamp fields |
-| REC-06: Chain of custody (hash + audit) | 02-01, 02-02 | PARTIAL: SHA-256 hash + evidence_audit_log table ready |
-
 ## Session Continuity
 
-Last session: 2026-02-05T15:41:21Z
-Stopped at: Completed 02-01-PLAN.md (Upload Infrastructure)
-Resume file: .planning/phases/02-upload-pipeline/02-02-PLAN.md
+Last session: 2026-02-05T16:58:15Z
+Stopped at: Completed 02-02-PLAN.md (Resumable Uploads + Hash Verification)
+Resume file: None - Phase 2 complete, ready for Phase 3
