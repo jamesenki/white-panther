@@ -5,33 +5,34 @@
 See: .planning/PROJECT.md (updated 2026-02-02)
 
 **Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** Phase 1 - Attorney Portal (COMPLETE)
+**Current focus:** Phase 2 - Upload Pipeline (IN PROGRESS)
 
 ## Current Position
 
-Phase: 1 of 4 (Attorney Portal)
-Plan: 3 of 3 in current phase
-Status: Phase complete
-Last activity: 2026-02-05 - Completed 01-03-PLAN.md
+Phase: 2 of 4 (Upload Pipeline)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-02-05 - Completed 02-01-PLAN.md (Upload Infrastructure)
 
-Progress: [██████░░░░] 25% (3/12 total plans)
+Progress: [███████░░░] 33% (4/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: 25 min
-- Total execution time: 1.2 hours
+- Total plans completed: 4
+- Average duration: 20 min
+- Total execution time: 1.3 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-attorney-portal | 3/3 | 74 min | 25 min |
+| 02-upload-pipeline | 1/2 | 6 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (28min), 01-02 (11min), 01-03 (35min)
-- Trend: Stable execution speed
+- Last 5 plans: 01-01 (28min), 01-02 (11min), 01-03 (35min), 02-01 (6min)
+- Trend: Fast execution
 
 *Updated after each plan completion*
 
@@ -64,6 +65,12 @@ Recent decisions affecting current work:
 - Quiet hours stored as TIME type in Postgres
 - Notification log table for debugging and SLA tracking
 
+**New decisions from 02-01:**
+- Direct uploads via TUS to Cloudflare (bypasses our server for reliability)
+- requireSignedURLs: true for security on all video playback
+- privilege_confirmed_at set on server receipt (client completion callback)
+- Separate audit log table for chain of custody compliance per ISO/IEC 27037
+
 ### Pending Todos
 
 None yet.
@@ -76,21 +83,21 @@ None yet.
 
 **User setup required:**
 - Supabase project needs to be created and configured
-- SQL migrations need to be run in Supabase SQL editor (00001 + 00002 + 00003)
+- SQL migrations need to be run in Supabase SQL editor (00001 + 00002 + 00003 + 00004)
 - Email auth provider needs to be enabled
 - OneSignal account created and configured for push notifications
 - Twilio account created for SMS fallback (optional)
+- Cloudflare Stream account with API token (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_STREAM_API_TOKEN, CLOUDFLARE_STREAM_SUBDOMAIN)
 
-## Phase 1 Plan Structure
+## Phase 2 Plan Structure
 
 **Wave 1 (Foundation):**
-- [x] 01-01-PLAN.md: Initialize Next.js, Supabase auth, attorney profile (ATT-01, ATT-02) - COMPLETE
+- [x] 02-01-PLAN.md: Upload infrastructure - Cloudflare Stream integration, chain of custody schema
 
-**Wave 2 (Features - can run parallel):**
-- [x] 01-02-PLAN.md: Case list, detail, accept/reject workflow (ATT-03, ATT-04, ATT-05, ATT-06, ATT-09) - COMPLETE
-- [x] 01-03-PLAN.md: AI case notes, push notifications (ATT-07, ATT-08) - COMPLETE
+**Wave 2 (Features - depends on Wave 1):**
+- [ ] 02-02-PLAN.md: Resumable uploads - chunked upload API, hash verification, audit trail API
 
-## Phase 1 Summary
+## Phase 1 Summary (Complete)
 
 Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
 
@@ -109,10 +116,18 @@ Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
 - ATT-08: Push/SMS notifications for case matches
 - ATT-09: View full client info after acceptance
 
-Ready for Phase 2 (Mobile App) or Phase 3 (Video Infrastructure).
+## Phase 2 Requirements Coverage
+
+| Requirement | Plan | Coverage |
+|-------------|------|----------|
+| REC-02: Auto-upload during capture | 02-01, 02-02 | Infrastructure ready (client integration in Phase 3) |
+| REC-03: Resume after crash/interruption | 02-02 | Chunk tracking + resume endpoint |
+| REC-04: Privilege confirmation on receipt | 02-01 | COMPLETE: privilege_confirmed_at field + audit log |
+| REC-05: GPS + timestamp capture | 02-01 | COMPLETE: capture_gps_lat/lng, capture_timestamp fields |
+| REC-06: Chain of custody (hash + audit) | 02-01, 02-02 | PARTIAL: SHA-256 hash + evidence_audit_log table ready |
 
 ## Session Continuity
 
-Last session: 2026-02-05 14:41:00Z
-Stopped at: Completed 01-03-PLAN.md (AI notes, notifications) - Phase 1 complete
-Resume file: .planning/phases/02-mobile-app/02-01-PLAN.md (next phase)
+Last session: 2026-02-05T15:41:21Z
+Stopped at: Completed 02-01-PLAN.md (Upload Infrastructure)
+Resume file: .planning/phases/02-upload-pipeline/02-02-PLAN.md
