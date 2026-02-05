@@ -188,6 +188,17 @@ export type Database = {
           upload_status: 'uploading' | 'processing' | 'ready' | 'failed'
           metadata: Json
           created_at: string
+          // Chain of custody fields (Phase 2)
+          capture_gps_lat: number | null
+          capture_gps_lng: number | null
+          capture_timestamp: string | null
+          sha256_hash: string | null
+          client_reported_hash: string | null
+          hash_verified: boolean
+          cloudflare_video_id: string | null
+          privilege_confirmed_at: string | null
+          upload_started_at: string
+          upload_completed_at: string | null
         }
         Insert: {
           id?: string
@@ -202,6 +213,17 @@ export type Database = {
           upload_status?: 'uploading' | 'processing' | 'ready' | 'failed'
           metadata?: Json
           created_at?: string
+          // Chain of custody fields (Phase 2)
+          capture_gps_lat?: number | null
+          capture_gps_lng?: number | null
+          capture_timestamp?: string | null
+          sha256_hash?: string | null
+          client_reported_hash?: string | null
+          hash_verified?: boolean
+          cloudflare_video_id?: string | null
+          privilege_confirmed_at?: string | null
+          upload_started_at?: string
+          upload_completed_at?: string | null
         }
         Update: {
           id?: string
@@ -216,6 +238,17 @@ export type Database = {
           upload_status?: 'uploading' | 'processing' | 'ready' | 'failed'
           metadata?: Json
           created_at?: string
+          // Chain of custody fields (Phase 2)
+          capture_gps_lat?: number | null
+          capture_gps_lng?: number | null
+          capture_timestamp?: string | null
+          sha256_hash?: string | null
+          client_reported_hash?: string | null
+          hash_verified?: boolean
+          cloudflare_video_id?: string | null
+          privilege_confirmed_at?: string | null
+          upload_started_at?: string
+          upload_completed_at?: string | null
         }
         Relationships: []
       }
@@ -456,6 +489,83 @@ export type Database = {
           }
         ]
       }
+      evidence_audit_log: {
+        Row: {
+          id: string
+          evidence_id: string
+          action: string
+          actor_type: 'system' | 'client' | 'attorney' | 'admin'
+          actor_id: string | null
+          ip_address: string | null
+          user_agent: string | null
+          metadata: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          evidence_id: string
+          action: string
+          actor_type: 'system' | 'client' | 'attorney' | 'admin'
+          actor_id?: string | null
+          ip_address?: string | null
+          user_agent?: string | null
+          metadata?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          evidence_id?: string
+          action?: string
+          actor_type?: 'system' | 'client' | 'attorney' | 'admin'
+          actor_id?: string | null
+          ip_address?: string | null
+          user_agent?: string | null
+          metadata?: Json
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'evidence_audit_log_evidence_id_fkey'
+            columns: ['evidence_id']
+            referencedRelation: 'evidence'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      upload_chunks: {
+        Row: {
+          id: string
+          evidence_id: string
+          chunk_index: number
+          chunk_size_bytes: number
+          chunk_hash: string
+          uploaded_at: string
+        }
+        Insert: {
+          id?: string
+          evidence_id: string
+          chunk_index: number
+          chunk_size_bytes: number
+          chunk_hash: string
+          uploaded_at?: string
+        }
+        Update: {
+          id?: string
+          evidence_id?: string
+          chunk_index?: number
+          chunk_size_bytes?: number
+          chunk_hash?: string
+          uploaded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'upload_chunks_evidence_id_fkey'
+            columns: ['evidence_id']
+            referencedRelation: 'evidence'
+            referencedColumns: ['id']
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -508,6 +618,14 @@ export type NotificationSubscriptionUpdate = Database['public']['Tables']['notif
 export type NotificationLog = Database['public']['Tables']['notification_log']['Row']
 export type NotificationLogInsert = Database['public']['Tables']['notification_log']['Insert']
 export type NotificationLogUpdate = Database['public']['Tables']['notification_log']['Update']
+
+export type EvidenceAuditLog = Database['public']['Tables']['evidence_audit_log']['Row']
+export type EvidenceAuditLogInsert = Database['public']['Tables']['evidence_audit_log']['Insert']
+export type EvidenceAuditLogUpdate = Database['public']['Tables']['evidence_audit_log']['Update']
+
+export type UploadChunk = Database['public']['Tables']['upload_chunks']['Row']
+export type UploadChunkInsert = Database['public']['Tables']['upload_chunks']['Insert']
+export type UploadChunkUpdate = Database['public']['Tables']['upload_chunks']['Update']
 
 // Composite types for different views
 
