@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-02)
 ## Current Position
 
 Phase: 1 of 4 (Attorney Portal)
-Plan: 0 of 3 in current phase
-Status: Ready to execute
-Last activity: 2026-02-02 - Phase 1 plans created
+Plan: 1 of 3 in current phase
+Status: In progress
+Last activity: 2026-02-05 - Completed 01-01-PLAN.md
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 8% (1/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: -
-- Total execution time: 0 hours
+- Total plans completed: 1
+- Average duration: 28 min
+- Total execution time: 0.5 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01-attorney-portal | 1/3 | 28 min | 28 min |
 
 **Recent Trend:**
-- Last 5 plans: none
-- Trend: N/A
+- Last 5 plans: 01-01 (28min)
+- Trend: N/A (first plan)
 
 *Updated after each plan completion*
 
@@ -46,6 +46,12 @@ Recent decisions affecting current work:
 - Stack: React Native (mobile), Next.js (web), Supabase/PostgreSQL, Cloudflare Stream
 - AI: Anthropic Claude API with mandatory human review
 
+**New decisions from 01-01:**
+- Supabase SSR pattern: @supabase/ssr with cookies for server-side auth
+- Server actions for form handling (simpler than API routes)
+- TEXT[] arrays for jurisdictions/specializations (no join tables needed)
+- Middleware for route protection (centralized auth checks)
+
 ### Pending Todos
 
 None yet.
@@ -56,17 +62,22 @@ None yet.
 - Research flagged: Multi-state attorney licensing rules vary - may need legal counsel (Phase 4)
 - Legal gap: Privilege attachment timing needs legal counsel opinion
 
+**User setup required:**
+- Supabase project needs to be created and configured
+- SQL migration needs to be run in Supabase SQL editor
+- Email auth provider needs to be enabled
+
 ## Phase 1 Plan Structure
 
 **Wave 1 (Foundation):**
-- 01-01-PLAN.md: Initialize Next.js, Supabase auth, attorney profile (ATT-01, ATT-02)
+- [x] 01-01-PLAN.md: Initialize Next.js, Supabase auth, attorney profile (ATT-01, ATT-02) - COMPLETE
 
 **Wave 2 (Features - can run parallel):**
-- 01-02-PLAN.md: Case list, detail, accept/reject workflow (ATT-03, ATT-04, ATT-05, ATT-06, ATT-09)
-- 01-03-PLAN.md: AI case notes, push notifications (ATT-07, ATT-08)
+- [ ] 01-02-PLAN.md: Case list, detail, accept/reject workflow (ATT-03, ATT-04, ATT-05, ATT-06, ATT-09)
+- [ ] 01-03-PLAN.md: AI case notes, push notifications (ATT-07, ATT-08)
 
 ## Session Continuity
 
-Last session: 2026-02-02
-Stopped at: Phase 1 plans created, ready to execute
-Resume file: .planning/phases/01-attorney-portal/01-01-PLAN.md
+Last session: 2026-02-05 13:24:44Z
+Stopped at: Completed 01-01-PLAN.md (foundation, auth, profile)
+Resume file: .planning/phases/01-attorney-portal/01-02-PLAN.md
