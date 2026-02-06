@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { verifyWebhookSignature } from '@/lib/cloudflare-stream'
-import type { Json } from '@/types/database'
+import { classifyIncident } from '@/lib/ai-classification'
+import { generateEventSummary } from '@/lib/ai-summary'
+import type { Json, Evidence } from '@/types/database'
 
 /**
  * Upload Completion Endpoint
@@ -71,6 +73,211 @@ function isClientCompletion(body: unknown): body is ClientCompletionPayload {
     'clientHash' in body &&
     !('type' in body)
   )
+}
+
+/**
+ * Triggers AI classification and summary generation asynchronously
+ * Does not block the upload completion response
+ */
+async function triggerAIProcessing(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  evidenceId: string,
+  caseId: string
+): Promise<void> {
+  try {
+    // Fetch evidence metadata for classification
+    const { data: evidence, error: evidenceError } = await supabase
+      .from('evidence')
+      .select('id, case_id, capture_gps_lat, capture_gps_lng, capture_timestamp, duration_seconds, metadata')
+      .eq('id', evidenceId)
+      .single()
+
+    if (evidenceError || !evidence) {
+      console.error('AI Processing: Failed to fetch evidence:', evidenceError)
+      // Set default classification on error
+      await setDefaultClassification(supabase, caseId)
+      return
+    }
+
+    // Extract transcription from metadata if available
+    const metadata = evidence.metadata as Record<string, unknown> | null
+    const transcription = metadata?.transcription as string | undefined
+
+    // Run classification and summary generation
+    const results = await Promise.allSettled([
+      // 1. Classify incident
+      classifyIncident(evidenceId, {
+        gps_lat: evidence.capture_gps_lat,
+        gps_lng: evidence.capture_gps_lng,
+        timestamp: evidence.capture_timestamp,
+        duration_seconds: evidence.duration_seconds,
+        transcription,
+      }),
+    ])
+
+    // Handle classification result
+    const classificationResult = results[0]
+    let incidentType = 'other'
+    let confidence = 0
+
+    if (classificationResult.status === 'fulfilled') {
+      const classification = classificationResult.value
+      incidentType = classification.incident_type
+      confidence = classification.confidence
+
+      // Update case with classification
+      const { error: classUpdateError } = await supabase
+        .from('cases')
+        .update({
+          incident_type: classification.incident_type,
+          ai_classification_confidence: classification.confidence,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', caseId)
+
+      if (classUpdateError) {
+        console.error('AI Processing: Failed to update case classification:', classUpdateError)
+      }
+
+      // Create initial ai_case_notes with classification
+      const { error: notesError } = await supabase
+        .from('ai_case_notes')
+        .upsert(
+          {
+            case_id: caseId,
+            key_facts: [classification.reasoning],
+            model_used: 'claude-sonnet-4-20250514',
+            confidence_score: classification.confidence,
+            generated_at: new Date().toISOString(),
+            attorney_reviewed: false,
+            updated_at: new Date().toISOString(),
+          },
+          {
+            onConflict: 'case_id',
+            ignoreDuplicates: false,
+          }
+        )
+
+      if (notesError) {
+        console.error('AI Processing: Failed to create ai_case_notes:', notesError)
+      }
+    } else {
+      console.error('AI Processing: Classification failed:', classificationResult.reason)
+      await setDefaultClassification(supabase, caseId)
+    }
+
+    // 2. Generate summary (needs classification result)
+    // Fetch all evidence for the case
+    const { data: allEvidence } = await supabase
+      .from('evidence')
+      .select('*')
+      .eq('case_id', caseId)
+      .order('created_at', { ascending: true })
+
+    const summaryResult = await generateEventSummary(
+      caseId,
+      (allEvidence || []) as Evidence[],
+      { incident_type: incidentType, confidence }
+    )
+
+    // Update ai_case_notes with full summary
+    const now = new Date().toISOString()
+    const { error: summaryError } = await supabase
+      .from('ai_case_notes')
+      .upsert(
+        {
+          case_id: caseId,
+          summary: summaryResult.summary,
+          timeline: summaryResult.timeline,
+          key_facts: summaryResult.key_facts,
+          recommended_actions: summaryResult.recommended_actions,
+          legal_issues: summaryResult.legal_issues,
+          client_exposure: summaryResult.client_exposure,
+          evidence_assessment: summaryResult.evidence_assessment,
+          model_used: 'claude-3-5-haiku-20241022',
+          confidence_score: confidence,
+          generated_at: now,
+          attorney_reviewed: false,
+          updated_at: now,
+        },
+        {
+          onConflict: 'case_id',
+          ignoreDuplicates: false,
+        }
+      )
+
+    if (summaryError) {
+      console.error('AI Processing: Failed to save summary:', summaryError)
+    }
+
+    // Update cases.ai_summary
+    const { error: caseSummaryError } = await supabase
+      .from('cases')
+      .update({
+        ai_summary: summaryResult.summary,
+        updated_at: now,
+      })
+      .eq('id', caseId)
+
+    if (caseSummaryError) {
+      console.error('AI Processing: Failed to update case summary:', caseSummaryError)
+    }
+
+    console.log(`AI Processing: Completed for case ${caseId}, incident_type: ${incidentType}`)
+  } catch (error) {
+    console.error('AI Processing: Unexpected error:', error)
+    // Try to set default classification on any error
+    try {
+      await setDefaultClassification(supabase, caseId)
+    } catch (e) {
+      console.error('AI Processing: Failed to set default classification:', e)
+    }
+  }
+}
+
+/**
+ * Sets default classification when AI fails
+ */
+async function setDefaultClassification(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  caseId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('cases')
+    .update({
+      incident_type: 'other',
+      ai_classification_confidence: 0,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', caseId)
+
+  if (error) {
+    console.error('Failed to set default classification:', error)
+  }
+
+  // Create minimal ai_case_notes with error flag
+  const { error: notesError } = await supabase
+    .from('ai_case_notes')
+    .upsert(
+      {
+        case_id: caseId,
+        summary: 'AI analysis pending or failed. Manual review required.',
+        key_facts: ['AI processing encountered an error'],
+        model_used: null,
+        confidence_score: 0,
+        generated_at: new Date().toISOString(),
+        attorney_reviewed: false,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'case_id',
+        ignoreDuplicates: false,
+      }
+    )
+
+  if (notesError) {
+    console.error('Failed to create error ai_case_notes:', notesError)
+  }
 }
 
 /**
@@ -165,6 +372,11 @@ async function handleCloudflareWebhook(
       } as Json
     )
 
+    // Trigger AI processing asynchronously (don't await - don't block response)
+    triggerAIProcessing(supabase, evidence.id, evidence.case_id).catch((err) => {
+      console.error('AI processing failed (async):', err)
+    })
+
     return NextResponse.json({ success: true, message: 'Video ready, evidence updated' })
   }
 
@@ -229,7 +441,7 @@ async function handleClientCompletion(
   // Find evidence (RLS handles authorization)
   const { data: evidence, error: findError } = await supabase
     .from('evidence')
-    .select('id, sha256_hash, client_reported_hash')
+    .select('id, case_id, sha256_hash, client_reported_hash')
     .eq('id', evidenceId)
     .single()
 
@@ -301,6 +513,11 @@ async function handleClientCompletion(
       } as Json
     )
   }
+
+  // Trigger AI processing asynchronously (don't await - don't block response)
+  triggerAIProcessing(supabase, evidenceId, evidence.case_id).catch((err) => {
+    console.error('AI processing failed (async):', err)
+  })
 
   return NextResponse.json({
     success: true,
