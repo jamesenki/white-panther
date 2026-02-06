@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-02)
 
 **Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** Phase 2 - Upload Pipeline (COMPLETE)
+**Current focus:** Phase 3 - Mobile App (IN PROGRESS)
 
 ## Current Position
 
-Phase: 2 of 4 (Upload Pipeline)
-Plan: 2 of 2 in current phase
-Status: Phase complete
-Last activity: 2026-02-05 - Completed 02-02-PLAN.md (Resumable Uploads + Hash Verification)
+Phase: 3 of 4 (Mobile App)
+Plan: 1 of 3 in current phase
+Status: In progress
+Last activity: 2026-02-05 - Completed 03-01 (Expo + Phone Auth)
 
-Progress: [████████░░] 42% (5/12 total plans)
+Progress: [█████████░] 50% (6/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: 19 min
-- Total execution time: 1.6 hours
+- Total plans completed: 6
+- Average duration: 17 min
+- Total execution time: 1.7 hours
 
 **By Phase:**
 
@@ -29,9 +29,10 @@ Progress: [████████░░] 42% (5/12 total plans)
 |-------|-------|-------|----------|
 | 01-attorney-portal | 3/3 | 74 min | 25 min |
 | 02-upload-pipeline | 2/2 | 21 min | 11 min |
+| 03-mobile-app | 1/3 | 8 min | 8 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-02 (11min), 01-03 (35min), 02-01 (6min), 02-02 (15min)
+- Last 5 plans: 01-03 (35min), 02-01 (6min), 02-02 (15min), 03-01 (8min)
 - Trend: Fast execution
 
 *Updated after each plan completion*
@@ -76,13 +77,19 @@ Recent decisions affecting current work:
 - Client computes chunk hashes during TUS upload, server combines for verification
 - Audit trail access is itself logged for full transparency
 
+**New decisions from 03-01:**
+- AsyncStorage for session persistence (not SecureStore) - Supabase stores non-sensitive session metadata
+- Path aliases with babel-plugin-module-resolver for clean imports (@/)
+- Shared database types copied from web app for type consistency
+- 60-second OTP resend cooldown to prevent abuse
+
 ### Pending Todos
 
 None yet.
 
 ### Blockers/Concerns
 
-- Research flagged: Background upload on iOS needs prototype testing (Phase 2/3)
+- Research flagged: Background upload on iOS needs prototype testing (Phase 3)
 - Research flagged: Multi-state attorney licensing rules vary - may need legal counsel (Phase 4)
 - Legal gap: Privilege attachment timing needs legal counsel opinion
 
@@ -93,6 +100,46 @@ None yet.
 - OneSignal account created and configured for push notifications
 - Twilio account created for SMS fallback (optional)
 - Cloudflare Stream account with API token (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_STREAM_API_TOKEN, CLOUDFLARE_STREAM_SUBDOMAIN)
+- **Phase 3:** Supabase Phone Auth provider needs Twilio credentials configured
+
+## Phase 3 Plans (In Progress)
+
+Phase 3 (Mobile App) has 3 plans in 2 waves:
+
+**Wave 1 (COMPLETE):**
+- **03-01**: Expo project setup with Supabase phone authentication - DONE
+
+**Wave 2 (ready to start):**
+- **03-02**: Profile management with emergency contacts and tier selection
+- **03-03**: One-tap recording with TUS upload and case status viewing
+
+**Requirements covered:**
+- USR-01: Phone number verification (Plan 01) - DONE
+- USR-02: Profile setup (Plan 02)
+- USR-03: Emergency contacts (Plan 02)
+- USR-04: Tier selection (Plan 02)
+- USR-05: Emergency contact notifications (Plan 03)
+- USR-06: Attorney match confirmation (Plan 03)
+- USR-07: Case status viewing (Plan 03)
+- REC-01: One-tap recording (Plan 03)
+
+## Phase 3 Plan 01 Summary (Complete)
+
+**Expo mobile app with Supabase phone OTP authentication**
+
+Key files created:
+- `mobile/src/lib/supabase.ts` - Supabase client with AsyncStorage
+- `mobile/src/contexts/AuthContext.tsx` - Session state management
+- `mobile/src/screens/auth/PhoneLoginScreen.tsx` - Phone input + OTP request
+- `mobile/src/screens/auth/VerifyOtpScreen.tsx` - OTP verification
+- `mobile/src/navigation/RootNavigator.tsx` - Conditional auth/main routing
+
+Auth flow:
+1. App mounts -> AuthProvider checks stored session
+2. If session exists -> shows HomeScreen
+3. If no session -> shows PhoneLoginScreen
+4. User verifies OTP -> session created -> shows HomeScreen
+5. Session persists in AsyncStorage across app restarts
 
 ## Phase 2 Summary (Complete)
 
@@ -138,6 +185,6 @@ Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
 
 ## Session Continuity
 
-Last session: 2026-02-05T16:58:15Z
-Stopped at: Completed 02-02-PLAN.md (Resumable Uploads + Hash Verification)
-Resume file: None - Phase 2 complete, ready for Phase 3
+Last session: 2026-02-05T17:17:00Z
+Stopped at: Completed 03-01 (Expo + Phone Auth)
+Resume file: None - ready for 03-02 (Profile Management)
