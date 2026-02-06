@@ -83,6 +83,11 @@ Recent decisions affecting current work:
 - Shared database types copied from web app for type consistency
 - 60-second OTP resend cooldown to prevent abuse
 
+**New decisions from 03-02:**
+- Profile completion gate: Require name + phone + tier + 1 contact
+- Emergency contact limit: Maximum 5 contacts per user
+- Tier options: Standard (free) and Premium ($9.99/month)
+
 **New decisions from 03-03:**
 - expo-file-system/legacy API for SDK 54 compatibility
 - Module-level state pattern for recording service with subscription
