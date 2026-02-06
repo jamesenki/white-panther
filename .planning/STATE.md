@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-02)
 
 **Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** Phase 3 - Mobile App (COMPLETE)
+**Current focus:** Phase 4 - Matching & AI (IN PROGRESS)
 
 ## Current Position
 
-Phase: 3 of 4 (Mobile App)
-Plan: 3 of 3 in current phase
-Status: Phase complete
-Last activity: 2026-02-06 - Completed 03-03 (Recording + Upload + Cases)
+Phase: 4 of 4 (Matching & AI)
+Plan: 1 of 2 in current phase
+Status: In progress
+Last activity: 2026-02-06 - Completed 04-01-PLAN.md (AI Classification & Summaries)
 
-Progress: [████████████] 75% (9/12 total plans)
+Progress: [██████████████] 83% (10/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
-- Average duration: 18 min
-- Total execution time: 2.7 hours
+- Total plans completed: 10
+- Average duration: 17 min
+- Total execution time: 2.8 hours
 
 **By Phase:**
 
@@ -30,9 +30,10 @@ Progress: [████████████] 75% (9/12 total plans)
 | 01-attorney-portal | 3/3 | 74 min | 25 min |
 | 02-upload-pipeline | 2/2 | 21 min | 11 min |
 | 03-mobile-app | 3/3 | 63 min | 21 min |
+| 04-matching-ai | 1/2 | 8 min | 8 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (15min), 03-01 (8min), 03-02 (30min), 03-03 (25min)
+- Last 5 plans: 03-01 (8min), 03-02 (30min), 03-03 (25min), 04-01 (8min)
 - Trend: Consistent execution
 
 *Updated after each plan completion*
@@ -94,6 +95,13 @@ Recent decisions affecting current work:
 - Record to file first, then upload (true streaming deferred to v2)
 - Emergency contacts notified asynchronously (don't block recording start)
 
+**New decisions from 04-01:**
+- Claude Sonnet for classification (accuracy priority)
+- Claude Haiku for summaries (speed/cost priority)
+- Async AI processing - upload response not blocked
+- Default to 'other' incident type on AI failure
+- All AI outputs require attorney_reviewed = false
+
 ### Pending Todos
 
 None yet.
@@ -112,6 +120,47 @@ None yet.
 - Twilio account created for SMS fallback (optional)
 - Cloudflare Stream account with API token (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_STREAM_API_TOKEN, CLOUDFLARE_STREAM_SUBDOMAIN)
 - **Phase 3:** Supabase Phone Auth provider needs Twilio credentials configured
+- **Phase 4:** ANTHROPIC_API_KEY needs to be added to .env.local (DONE)
+- **Phase 4:** PostGIS extension needs to be enabled in Supabase (run migration 00005)
+
+## Phase 4 Plans (IN PROGRESS)
+
+Phase 4 (Matching & AI) has 2 plans:
+
+1. **04-01**: AI Classification and Summary Generation (Wave 1) - COMPLETE
+   - AI-01: Classify incident type from recording - DONE
+   - AI-02: Generate event summary for attorney review - DONE
+   - AI-03: Mandatory human review flag - DONE
+   - Anthropic Claude API integration (Sonnet for classification, Haiku for summaries)
+
+2. **04-02**: Matching Algorithm and SLA Enforcement (Wave 2) - PENDING
+   - MAT-01: Match users to attorneys (proximity, jurisdiction, specialization, incident type)
+   - MAT-03: Tier-based SLA enforcement (Premium = 15 min, Standard = 2 hours)
+   - MAT-04: Rejected case cascade to next best attorney
+   - PostGIS for geospatial distance queries
+
+**Wave Structure:**
+- Wave 1: 04-01 (AI services - no dependencies) - COMPLETE
+- Wave 2: 04-02 (Matching - depends on 04-01 for incident type) - READY
+
+## Phase 4 Plan 1 Summary (COMPLETE)
+
+**Claude Sonnet incident classification + Haiku summary generation with automatic trigger on upload completion**
+
+**AI Services:**
+- `src/lib/ai-classification.ts` - Incident type classification using Claude Sonnet
+- `src/lib/ai-summary.ts` - Structured summary generation using Claude Haiku
+
+**API Endpoints Added:**
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| /api/ai/classify | POST | Classify incident type for evidence |
+| /api/ai/summarize | POST | Generate structured case summary |
+
+**Integration:**
+- Upload completion now triggers AI processing asynchronously
+- Cases automatically get incident_type and ai_summary populated
+- ai_case_notes populated with timeline, key facts, legal issues, recommendations
 
 ## Phase 3 Summary (COMPLETE)
 
@@ -198,6 +247,6 @@ Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
 
 ## Session Continuity
 
-Last session: 2026-02-06T15:25:00Z
-Stopped at: Completed 03-03 (Recording + Upload + Cases)
-Resume file: None - Phase 3 complete, ready for Phase 4
+Last session: 2026-02-06T15:20:00Z
+Stopped at: Completed 04-01-PLAN.md (AI Classification & Summaries)
+Resume file: None - Ready for 04-02-PLAN.md execution
