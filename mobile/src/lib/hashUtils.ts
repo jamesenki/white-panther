@@ -1,5 +1,5 @@
 import { sha256 } from 'js-sha256'
-import * as FileSystem from 'expo-file-system'
+import * as FileSystem from 'expo-file-system/legacy'
 
 /**
  * Compute SHA-256 hash of a chunk with index for ordering verification.
