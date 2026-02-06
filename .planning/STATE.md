@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-02)
 
 **Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** Phase 3 - Mobile App (IN PROGRESS)
+**Current focus:** Phase 3 - Mobile App (COMPLETE)
 
 ## Current Position
 
 Phase: 3 of 4 (Mobile App)
-Plan: 1 of 3 in current phase
-Status: In progress
-Last activity: 2026-02-05 - Completed 03-01 (Expo + Phone Auth)
+Plan: 3 of 3 in current phase
+Status: Phase complete
+Last activity: 2026-02-06 - Completed 03-03 (Recording + Upload + Cases)
 
-Progress: [█████████░] 50% (6/12 total plans)
+Progress: [████████████] 75% (9/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 17 min
-- Total execution time: 1.7 hours
+- Total plans completed: 9
+- Average duration: 18 min
+- Total execution time: 2.7 hours
 
 **By Phase:**
 
@@ -29,11 +29,11 @@ Progress: [█████████░] 50% (6/12 total plans)
 |-------|-------|-------|----------|
 | 01-attorney-portal | 3/3 | 74 min | 25 min |
 | 02-upload-pipeline | 2/2 | 21 min | 11 min |
-| 03-mobile-app | 1/3 | 8 min | 8 min |
+| 03-mobile-app | 3/3 | 63 min | 21 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-03 (35min), 02-01 (6min), 02-02 (15min), 03-01 (8min)
-- Trend: Fast execution
+- Last 5 plans: 02-02 (15min), 03-01 (8min), 03-02 (30min), 03-03 (25min)
+- Trend: Consistent execution
 
 *Updated after each plan completion*
 
@@ -83,13 +83,19 @@ Recent decisions affecting current work:
 - Shared database types copied from web app for type consistency
 - 60-second OTP resend cooldown to prevent abuse
 
+**New decisions from 03-03:**
+- expo-file-system/legacy API for SDK 54 compatibility
+- Module-level state pattern for recording service with subscription
+- Record to file first, then upload (true streaming deferred to v2)
+- Emergency contacts notified asynchronously (don't block recording start)
+
 ### Pending Todos
 
 None yet.
 
 ### Blockers/Concerns
 
-- Research flagged: Background upload on iOS needs prototype testing (Phase 3)
+- Research flagged: Background upload on iOS needs prototype testing
 - Research flagged: Multi-state attorney licensing rules vary - may need legal counsel (Phase 4)
 - Legal gap: Privilege attachment timing needs legal counsel opinion
 
@@ -102,44 +108,45 @@ None yet.
 - Cloudflare Stream account with API token (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_STREAM_API_TOKEN, CLOUDFLARE_STREAM_SUBDOMAIN)
 - **Phase 3:** Supabase Phone Auth provider needs Twilio credentials configured
 
-## Phase 3 Plans (In Progress)
+## Phase 3 Summary (COMPLETE)
 
-Phase 3 (Mobile App) has 3 plans in 2 waves:
+Phase 3 (Mobile App) is now complete with all 3 plans executed:
 
-**Wave 1 (COMPLETE):**
-- **03-01**: Expo project setup with Supabase phone authentication - DONE
+1. **03-01**: Expo project setup with Supabase phone authentication - DONE
+2. **03-02**: Profile management with emergency contacts and tier selection - DONE
+3. **03-03**: One-tap recording with TUS upload and case status viewing - DONE
 
-**Wave 2 (ready to start):**
-- **03-02**: Profile management with emergency contacts and tier selection
-- **03-03**: One-tap recording with TUS upload and case status viewing
-
-**Requirements covered:**
-- USR-01: Phone number verification (Plan 01) - DONE
+**All USR user stories implemented:**
+- USR-01: Phone number verification (Plan 01)
 - USR-02: Profile setup (Plan 02)
 - USR-03: Emergency contacts (Plan 02)
 - USR-04: Tier selection (Plan 02)
 - USR-05: Emergency contact notifications (Plan 03)
 - USR-06: Attorney match confirmation (Plan 03)
 - USR-07: Case status viewing (Plan 03)
+
+**REC-01 implemented:**
 - REC-01: One-tap recording (Plan 03)
 
-## Phase 3 Plan 01 Summary (Complete)
+**Mobile Navigation Structure:**
+```
+MainNavigator (BottomTabs)
+├── HomeTab (RecordingStack)
+│   ├── RecordingScreen (one-tap record)
+│   ├── RecordingActiveScreen (camera preview)
+│   └── CaseDetail
+├── CasesTab (CasesStack)
+│   ├── CaseListScreen
+│   └── CaseDetailScreen
+└── SettingsTab (SettingsStack)
+    └── SettingsScreen (placeholder)
+```
 
-**Expo mobile app with Supabase phone OTP authentication**
-
-Key files created:
-- `mobile/src/lib/supabase.ts` - Supabase client with AsyncStorage
-- `mobile/src/contexts/AuthContext.tsx` - Session state management
-- `mobile/src/screens/auth/PhoneLoginScreen.tsx` - Phone input + OTP request
-- `mobile/src/screens/auth/VerifyOtpScreen.tsx` - OTP verification
-- `mobile/src/navigation/RootNavigator.tsx` - Conditional auth/main routing
-
-Auth flow:
-1. App mounts -> AuthProvider checks stored session
-2. If session exists -> shows HomeScreen
-3. If no session -> shows PhoneLoginScreen
-4. User verifies OTP -> session created -> shows HomeScreen
-5. Session persists in AsyncStorage across app restarts
+**Key Services:**
+- `UploadService.ts` - TUS upload with chunk hash verification
+- `RecordingService.ts` - Camera recording with state subscriptions
+- `LocationService.ts` - GPS coordinate capture
+- `NotificationService.ts` - Emergency contact SMS trigger
 
 ## Phase 2 Summary (Complete)
 
@@ -163,6 +170,7 @@ Phase 2 (Upload Pipeline) is now complete with all 2 plans executed:
 | /api/upload/resume | GET | Get upload state for resumption |
 | /api/upload/complete | POST | Cloudflare webhook / client completion |
 | /api/evidence/[id]/audit | GET | Chain of custody for attorneys |
+| /api/notify/emergency-contacts | POST | Send SMS to emergency contacts |
 
 ## Phase 1 Summary (Complete)
 
@@ -185,6 +193,6 @@ Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
 
 ## Session Continuity
 
-Last session: 2026-02-05T17:17:00Z
-Stopped at: Completed 03-01 (Expo + Phone Auth)
-Resume file: None - ready for 03-02 (Profile Management)
+Last session: 2026-02-06T15:25:00Z
+Stopped at: Completed 03-03 (Recording + Upload + Cases)
+Resume file: None - Phase 3 complete, ready for Phase 4
