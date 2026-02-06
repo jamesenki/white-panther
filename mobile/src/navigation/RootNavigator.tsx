@@ -3,7 +3,7 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useAuth } from '@/contexts/AuthContext'
 import { AuthNavigator } from './AuthNavigator'
-import { HomeScreen } from '@/screens/HomeScreen'
+import { MainNavigator } from './MainNavigator'
 import type { RootStackParamList } from './types'
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
@@ -11,7 +11,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>()
 function LoadingScreen() {
   return (
     <View style={styles.loadingContainer}>
-      <ActivityIndicator size="large" color="#000" />
+      <ActivityIndicator size="large" color="#ff3b30" />
     </View>
   )
 }
@@ -26,7 +26,7 @@ export function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {session ? (
-        <Stack.Screen name="Main" component={HomeScreen} />
+        <Stack.Screen name="Main" component={MainNavigator} />
       ) : (
         <Stack.Screen name="Auth" component={AuthNavigator} />
       )}
