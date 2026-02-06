@@ -6,14 +6,22 @@ export type AuthStackParamList = {
   VerifyOtp: { phone: string }
 }
 
+// Profile setup stack params
+export type ProfileStackParamList = {
+  ProfileSetup: undefined
+  EmergencyContacts: undefined
+  TierSelection: undefined
+}
+
 // Main app stack params (will grow in future plans)
 export type MainStackParamList = {
   Home: undefined
 }
 
-// Root stack combines auth and main
+// Root stack combines auth, profile, and main
 export type RootStackParamList = {
   Auth: undefined
+  Profile: undefined
   Main: undefined
 }
 
@@ -25,6 +33,20 @@ export type PhoneLoginScreenProps = NativeStackScreenProps<
 export type VerifyOtpScreenProps = NativeStackScreenProps<
   AuthStackParamList,
   'VerifyOtp'
+>
+
+// Screen props for profile screens
+export type ProfileSetupScreenProps = NativeStackScreenProps<
+  ProfileStackParamList,
+  'ProfileSetup'
+>
+export type EmergencyContactsScreenProps = NativeStackScreenProps<
+  ProfileStackParamList,
+  'EmergencyContacts'
+>
+export type TierSelectionScreenProps = NativeStackScreenProps<
+  ProfileStackParamList,
+  'TierSelection'
 >
 
 // Screen props for main screens
