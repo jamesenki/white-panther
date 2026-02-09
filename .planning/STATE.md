@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-02)
 
 **Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** Phase 4 - Matching & AI (IN PROGRESS)
+**Current focus:** Phase 4 - Matching & AI (COMPLETE)
 
 ## Current Position
 
 Phase: 4 of 4 (Matching & AI)
-Plan: 1 of 2 in current phase
-Status: In progress
-Last activity: 2026-02-06 - Completed 04-01-PLAN.md (AI Classification & Summaries)
+Plan: 2 of 2 in current phase
+Status: PHASE COMPLETE
+Last activity: 2026-02-09 - Completed 04-02-PLAN.md (Matching Algorithm)
 
-Progress: [██████████████] 83% (10/12 total plans)
+Progress: [████████████████] 100% (12/12 total plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
-- Average duration: 17 min
-- Total execution time: 2.8 hours
+- Total plans completed: 12
+- Average duration: 15 min
+- Total execution time: 3.0 hours
 
 **By Phase:**
 
@@ -30,11 +30,11 @@ Progress: [██████████████] 83% (10/12 total plans)
 | 01-attorney-portal | 3/3 | 74 min | 25 min |
 | 02-upload-pipeline | 2/2 | 21 min | 11 min |
 | 03-mobile-app | 3/3 | 63 min | 21 min |
-| 04-matching-ai | 1/2 | 8 min | 8 min |
+| 04-matching-ai | 2/2 | 13 min | 7 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-01 (8min), 03-02 (30min), 03-03 (25min), 04-01 (8min)
-- Trend: Consistent execution
+- Last 5 plans: 03-02 (30min), 03-03 (25min), 04-01 (8min), 04-02 (5min)
+- Trend: Consistent execution, Phase 4 particularly fast
 
 *Updated after each plan completion*
 
@@ -102,69 +102,67 @@ Recent decisions affecting current work:
 - Default to 'other' incident type on AI failure
 - All AI outputs require attorney_reviewed = false
 
+**New decisions from 04-02:**
+- Matching weights: proximity:30, jurisdiction:25, specialization:25, availability:10, caseload:10
+- SLA deadlines: Premium 15min, Standard 2hr
+- Minimum viable score threshold: 20% of max
+- Haversine formula for distance (pure JS, no PostGIS runtime dependency)
+
 ### Pending Todos
 
-None yet.
+None - All phases complete.
 
 ### Blockers/Concerns
 
 - Research flagged: Background upload on iOS needs prototype testing
-- Research flagged: Multi-state attorney licensing rules vary - may need legal counsel (Phase 4)
+- Research flagged: Multi-state attorney licensing rules vary - may need legal counsel
 - Legal gap: Privilege attachment timing needs legal counsel opinion
 
 **User setup required:**
 - Supabase project needs to be created and configured
-- SQL migrations need to be run in Supabase SQL editor (00001 + 00002 + 00003 + 00004)
+- SQL migrations need to be run in Supabase SQL editor (00001 through 00005)
 - Email auth provider needs to be enabled
 - OneSignal account created and configured for push notifications
 - Twilio account created for SMS fallback (optional)
 - Cloudflare Stream account with API token (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_STREAM_API_TOKEN, CLOUDFLARE_STREAM_SUBDOMAIN)
-- **Phase 3:** Supabase Phone Auth provider needs Twilio credentials configured
-- **Phase 4:** ANTHROPIC_API_KEY needs to be added to .env.local (DONE)
-- **Phase 4:** PostGIS extension needs to be enabled in Supabase (run migration 00005)
+- Supabase Phone Auth provider needs Twilio credentials configured
+- ANTHROPIC_API_KEY needs to be added to .env.local
+- PostGIS extension enabled (included in migration 00005)
+- Attorney practice locations (lat/lng/max_distance) need to be set in profiles
 
-## Phase 4 Plans (IN PROGRESS)
+## Phase 4 Summary (COMPLETE)
 
-Phase 4 (Matching & AI) has 2 plans:
+Phase 4 (Matching & AI) is now complete with all 2 plans executed:
 
 1. **04-01**: AI Classification and Summary Generation (Wave 1) - COMPLETE
    - AI-01: Classify incident type from recording - DONE
    - AI-02: Generate event summary for attorney review - DONE
    - AI-03: Mandatory human review flag - DONE
-   - Anthropic Claude API integration (Sonnet for classification, Haiku for summaries)
 
-2. **04-02**: Matching Algorithm and SLA Enforcement (Wave 2) - PENDING
-   - MAT-01: Match users to attorneys (proximity, jurisdiction, specialization, incident type)
-   - MAT-03: Tier-based SLA enforcement (Premium = 15 min, Standard = 2 hours)
-   - MAT-04: Rejected case cascade to next best attorney
-   - PostGIS for geospatial distance queries
+2. **04-02**: Matching Algorithm and SLA Enforcement (Wave 2) - COMPLETE
+   - MAT-01: Match users to attorneys (proximity, jurisdiction, specialization, incident type) - DONE
+   - MAT-03: Tier-based SLA enforcement (Premium = 15 min, Standard = 2 hours) - DONE
+   - MAT-04: Rejected case cascade to next best attorney - DONE
 
-**Wave Structure:**
-- Wave 1: 04-01 (AI services - no dependencies) - COMPLETE
-- Wave 2: 04-02 (Matching - depends on 04-01 for incident type) - READY
-
-## Phase 4 Plan 1 Summary (COMPLETE)
-
-**Claude Sonnet incident classification + Haiku summary generation with automatic trigger on upload completion**
-
-**AI Services:**
-- `src/lib/ai-classification.ts` - Incident type classification using Claude Sonnet
-- `src/lib/ai-summary.ts` - Structured summary generation using Claude Haiku
+**Matching Algorithm Components:**
+- `src/lib/matching-algorithm.ts` - Weighted scoring with 5 components
+- `src/app/api/matching/find-attorney/route.ts` - Initial match endpoint
+- `src/app/api/matching/cascade/route.ts` - Rejection cascade endpoint
 
 **API Endpoints Added:**
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| /api/ai/classify | POST | Classify incident type for evidence |
-| /api/ai/summarize | POST | Generate structured case summary |
+| /api/matching/find-attorney | POST | Match case to best attorney |
+| /api/matching/cascade | POST | Re-match after rejection |
 
 **Integration:**
-- Upload completion now triggers AI processing asynchronously
-- Cases automatically get incident_type and ai_summary populated
-- ai_case_notes populated with timeline, key facts, legal issues, recommendations
+- Upload completion triggers matching after AI classification
+- Case rejection triggers cascade to next attorney
+- Premium cases get 15-min SLA, standard get 2-hour SLA
 
 ## Phase 3 Summary (COMPLETE)
 
-Phase 3 (Mobile App) is now complete with all 3 plans executed:
+Phase 3 (Mobile App) is complete with all 3 plans executed:
 
 1. **03-01**: Expo project setup with Supabase phone authentication - DONE
 2. **03-02**: Profile management with emergency contacts and tier selection - DONE
@@ -204,7 +202,7 @@ MainNavigator (BottomTabs)
 
 ## Phase 2 Summary (Complete)
 
-Phase 2 (Upload Pipeline) is now complete with all 2 plans executed:
+Phase 2 (Upload Pipeline) is complete with all 2 plans executed:
 
 1. **02-01**: Upload Infrastructure - Cloudflare Stream integration, chain of custody schema
 2. **02-02**: Resumable Uploads - chunked upload API, hash verification, audit trail API
@@ -228,7 +226,7 @@ Phase 2 (Upload Pipeline) is now complete with all 2 plans executed:
 
 ## Phase 1 Summary (Complete)
 
-Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
+Phase 1 (Attorney Portal) is complete with all 3 plans executed:
 
 1. **01-01**: Foundation - Next.js, Supabase auth, attorney profiles
 2. **01-02**: Case management - list, detail, accept/reject workflow
@@ -247,6 +245,6 @@ Phase 1 (Attorney Portal) is now complete with all 3 plans executed:
 
 ## Session Continuity
 
-Last session: 2026-02-06T15:20:00Z
-Stopped at: Completed 04-01-PLAN.md (AI Classification & Summaries)
-Resume file: None - Ready for 04-02-PLAN.md execution
+Last session: 2026-02-09T12:58:55Z
+Stopped at: Completed 04-02-PLAN.md (Matching Algorithm) - ALL PHASES COMPLETE
+Resume file: None - Project complete
