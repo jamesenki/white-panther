@@ -38,6 +38,9 @@ export type Database = {
           tier_commitment: 'standard' | 'priority' | 'live'
           max_cases_per_month: number
           current_month_rejections: number
+          practice_location_lat: number | null
+          practice_location_lng: number | null
+          max_distance_miles: number
           created_at: string
           updated_at: string
         }
@@ -57,6 +60,9 @@ export type Database = {
           tier_commitment?: 'standard' | 'priority' | 'live'
           max_cases_per_month?: number
           current_month_rejections?: number
+          practice_location_lat?: number | null
+          practice_location_lng?: number | null
+          max_distance_miles?: number
           created_at?: string
           updated_at?: string
         }
@@ -76,6 +82,9 @@ export type Database = {
           tier_commitment?: 'standard' | 'priority' | 'live'
           max_cases_per_month?: number
           current_month_rejections?: number
+          practice_location_lat?: number | null
+          practice_location_lng?: number | null
+          max_distance_miles?: number
           created_at?: string
           updated_at?: string
         }
@@ -131,6 +140,9 @@ export type Database = {
           accepted_at: string | null
           resolved_at: string | null
           client_tier: 'standard' | 'premium'
+          matching_started_at: string | null
+          matching_attempts: number
+          sla_deadline: string | null
           created_at: string
           updated_at: string
         }
@@ -150,6 +162,9 @@ export type Database = {
           accepted_at?: string | null
           resolved_at?: string | null
           client_tier?: 'standard' | 'premium'
+          matching_started_at?: string | null
+          matching_attempts?: number
+          sla_deadline?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -169,6 +184,9 @@ export type Database = {
           accepted_at?: string | null
           resolved_at?: string | null
           client_tier?: 'standard' | 'premium'
+          matching_started_at?: string | null
+          matching_attempts?: number
+          sla_deadline?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -566,6 +584,52 @@ export type Database = {
           }
         ]
       }
+      matching_log: {
+        Row: {
+          id: string
+          case_id: string
+          attorney_id: string
+          score: number
+          score_breakdown: Json
+          selected: boolean
+          rejected: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          case_id: string
+          attorney_id: string
+          score: number
+          score_breakdown?: Json
+          selected?: boolean
+          rejected?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          case_id?: string
+          attorney_id?: string
+          score?: number
+          score_breakdown?: Json
+          selected?: boolean
+          rejected?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'matching_log_case_id_fkey'
+            columns: ['case_id']
+            referencedRelation: 'cases'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'matching_log_attorney_id_fkey'
+            columns: ['attorney_id']
+            referencedRelation: 'attorneys'
+            referencedColumns: ['id']
+          }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -626,6 +690,10 @@ export type EvidenceAuditLogUpdate = Database['public']['Tables']['evidence_audi
 export type UploadChunk = Database['public']['Tables']['upload_chunks']['Row']
 export type UploadChunkInsert = Database['public']['Tables']['upload_chunks']['Insert']
 export type UploadChunkUpdate = Database['public']['Tables']['upload_chunks']['Update']
+
+export type MatchingLog = Database['public']['Tables']['matching_log']['Row']
+export type MatchingLogInsert = Database['public']['Tables']['matching_log']['Insert']
+export type MatchingLogUpdate = Database['public']['Tables']['matching_log']['Update']
 
 // Composite types for different views
 
