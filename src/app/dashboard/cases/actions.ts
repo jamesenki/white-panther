@@ -162,14 +162,48 @@ export async function rejectCase(caseId: string, reason?: string) {
     console.error('Failed to update rejection count:', countError)
   }
 
-  // Update case status to rejected (in real app, might re-match instead)
-  const { error: statusError } = await supabase
-    .from('cases')
-    .update({ status: 'rejected' })
-    .eq('id', caseId)
+  // Trigger cascade matching to find next best attorney
+  try {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const cascadeResponse = await fetch(`${appUrl}/api/matching/cascade`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ caseId }),
+    })
 
-  if (statusError) {
-    console.error('Failed to update case status:', statusError)
+    if (!cascadeResponse.ok) {
+      console.error('Cascade matching failed:', await cascadeResponse.text())
+      // Fall back to setting status to pending if cascade fails
+      await supabase
+        .from('cases')
+        .update({
+          status: 'pending',
+          attorney_id: null,
+          matched_at: null,
+          sla_deadline: null,
+        })
+        .eq('id', caseId)
+    } else {
+      const cascadeResult = await cascadeResponse.json()
+      console.log('Cascade matching result:', {
+        cascaded: cascadeResult.cascaded,
+        newAttorney: cascadeResult.match?.attorneyId,
+      })
+    }
+  } catch (cascadeError) {
+    console.error('Failed to trigger cascade matching:', cascadeError)
+    // Fall back to setting status to pending
+    await supabase
+      .from('cases')
+      .update({
+        status: 'pending',
+        attorney_id: null,
+        matched_at: null,
+        sla_deadline: null,
+      })
+      .eq('id', caseId)
   }
 
   revalidatePath('/dashboard/cases')

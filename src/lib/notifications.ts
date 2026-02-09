@@ -325,3 +325,250 @@ export function isOneSignalConfigured(): boolean {
     process.env.ONESIGNAL_REST_API_KEY
   )
 }
+
+/**
+ * Send a match notification to an attorney with tier-appropriate urgency
+ *
+ * For live tier attorneys with premium clients: Push + SMS immediately
+ * For standard matches: Push only (SMS fallback handled by SLA cron)
+ */
+export async function sendMatchNotification(
+  attorneyId: string,
+  caseId: string,
+  clientTier: 'standard' | 'premium'
+): Promise<NotifyAttorneyResult> {
+  const supabase = await createClient()
+
+  // Fetch attorney details and notification preferences
+  const { data: attorney, error: attorneyError } = await supabase
+    .from('attorneys')
+    .select('id, tier_commitment, full_name')
+    .eq('id', attorneyId)
+    .single()
+
+  if (attorneyError || !attorney) {
+    console.error('Failed to fetch attorney for notification:', attorneyError)
+    return { success: false, channels: {} }
+  }
+
+  // Fetch notification subscription
+  const { data: subscription, error: subError } = await supabase
+    .from('notification_subscriptions')
+    .select('*')
+    .eq('attorney_id', attorneyId)
+    .single()
+
+  if (subError || !subscription) {
+    console.error('No notification subscription found for attorney:', attorneyId)
+    return { success: false, channels: {} }
+  }
+
+  // Fetch case details for notification content
+  const { data: caseData } = await supabase
+    .from('cases')
+    .select('incident_type, incident_location_address, sla_deadline')
+    .eq('id', caseId)
+    .single()
+
+  // Determine urgency level
+  const isPremiumClient = clientTier === 'premium'
+  const isLiveAttorney = attorney.tier_commitment === 'live'
+  const isUrgent = isPremiumClient && isLiveAttorney
+
+  // Check quiet hours (respect for standard, override for urgent)
+  const inQuietHours = checkQuietHours(subscription)
+  const shouldRespectQuietHours = !isUrgent && inQuietHours
+
+  // Build notification content
+  const incidentType = caseData?.incident_type || 'Incident'
+  const location = caseData?.incident_location_address
+    ? extractCity(caseData.incident_location_address)
+    : 'Unknown location'
+
+  const title = isUrgent
+    ? 'URGENT: New Premium Case'
+    : 'New Case Available'
+
+  const message = isUrgent
+    ? `Priority ${incidentType} in ${location}. 15-minute response required.`
+    : `New ${incidentType} case in ${location} is available for review.`
+
+  const caseUrl = `${process.env.NEXT_PUBLIC_APP_URL || ''}/dashboard/cases/${caseId}`
+
+  const result: NotifyAttorneyResult = {
+    success: true,
+    channels: {},
+  }
+
+  // Send push notification (unless in quiet hours and not urgent)
+  if (subscription.push_enabled && subscription.push_subscription && !shouldRespectQuietHours) {
+    const playerId =
+      typeof subscription.push_subscription === 'object' &&
+      subscription.push_subscription !== null &&
+      'playerId' in subscription.push_subscription
+        ? (subscription.push_subscription as { playerId: string }).playerId
+        : null
+
+    if (playerId) {
+      const pushResult = await sendPushNotification(playerId, title, message, caseUrl)
+      result.channels.push = {
+        sent: pushResult.success,
+        error: pushResult.error,
+      }
+
+      await logNotification(supabase, {
+        attorney_id: attorneyId,
+        case_id: caseId,
+        channel: 'push',
+        status: pushResult.success ? 'sent' : 'failed',
+        message_type: isUrgent ? 'urgent_match' : 'new_match',
+        payload: { title, message },
+        error_message: pushResult.error,
+      })
+    }
+  }
+
+  // Send SMS for urgent cases or as immediate fallback for premium clients
+  if (
+    isUrgent &&
+    subscription.sms_enabled &&
+    subscription.sms_verified &&
+    subscription.sms_phone
+  ) {
+    const smsMessage = `WHITE PANTHER ${isUrgent ? 'URGENT' : ''}: ${message} ${caseUrl}`
+    const smsResult = await sendSmsNotification(subscription.sms_phone, smsMessage)
+    result.channels.sms = {
+      sent: smsResult.success,
+      error: smsResult.error,
+    }
+
+    await logNotification(supabase, {
+      attorney_id: attorneyId,
+      case_id: caseId,
+      channel: 'sms',
+      status: smsResult.success ? 'sent' : 'failed',
+      message_type: 'urgent_match',
+      payload: { message: smsMessage },
+      error_message: smsResult.error,
+    })
+  }
+
+  result.success =
+    Object.values(result.channels).some((ch) => ch?.sent) ||
+    Object.keys(result.channels).length === 0
+
+  return result
+}
+
+/**
+ * Extract city from address string
+ */
+function extractCity(address: string): string {
+  // Simple extraction - take first comma-separated part or first few words
+  const parts = address.split(',')
+  if (parts.length > 1) {
+    return parts[0].trim()
+  }
+  const words = address.split(' ')
+  return words.slice(0, 3).join(' ')
+}
+
+/**
+ * Check if a case has breached its SLA deadline
+ * Used by cron jobs to escalate unresponded matches
+ */
+export async function checkSlaDeadline(caseId: string): Promise<{
+  breached: boolean
+  minutesOverdue?: number
+}> {
+  const supabase = await createClient()
+
+  const { data: caseData, error } = await supabase
+    .from('cases')
+    .select('sla_deadline, status, attorney_id')
+    .eq('id', caseId)
+    .single()
+
+  if (error || !caseData) {
+    console.error('Failed to fetch case for SLA check:', error)
+    return { breached: false }
+  }
+
+  // Only check matched cases (not yet accepted)
+  if (caseData.status !== 'matched' || !caseData.sla_deadline) {
+    return { breached: false }
+  }
+
+  const now = new Date()
+  const deadline = new Date(caseData.sla_deadline)
+
+  if (now > deadline) {
+    const minutesOverdue = Math.floor((now.getTime() - deadline.getTime()) / 1000 / 60)
+
+    // Log SLA breach
+    console.warn(`SLA breach for case ${caseId}: ${minutesOverdue} minutes overdue`)
+
+    // Send escalation notification to attorney
+    if (caseData.attorney_id) {
+      await sendSlaEscalation(caseData.attorney_id, caseId, minutesOverdue)
+    }
+
+    return { breached: true, minutesOverdue }
+  }
+
+  return { breached: false }
+}
+
+/**
+ * Send SLA escalation notification
+ */
+async function sendSlaEscalation(
+  attorneyId: string,
+  caseId: string,
+  minutesOverdue: number
+): Promise<void> {
+  const supabase = await createClient()
+
+  const { data: subscription } = await supabase
+    .from('notification_subscriptions')
+    .select('*')
+    .eq('attorney_id', attorneyId)
+    .single()
+
+  if (!subscription) return
+
+  const title = 'ACTION REQUIRED: Case Response Overdue'
+  const message = `Your assigned case is ${minutesOverdue} minutes past the response deadline. Please respond immediately.`
+  const caseUrl = `${process.env.NEXT_PUBLIC_APP_URL || ''}/dashboard/cases/${caseId}`
+
+  // Always try push for escalations
+  if (subscription.push_enabled && subscription.push_subscription) {
+    const playerId =
+      typeof subscription.push_subscription === 'object' &&
+      subscription.push_subscription !== null &&
+      'playerId' in subscription.push_subscription
+        ? (subscription.push_subscription as { playerId: string }).playerId
+        : null
+
+    if (playerId) {
+      await sendPushNotification(playerId, title, message, caseUrl)
+    }
+  }
+
+  // Always try SMS for escalations if available
+  if (subscription.sms_enabled && subscription.sms_verified && subscription.sms_phone) {
+    const smsMessage = `WHITE PANTHER: ${message} ${caseUrl}`
+    await sendSmsNotification(subscription.sms_phone, smsMessage)
+  }
+
+  // Log escalation
+  await logNotification(supabase, {
+    attorney_id: attorneyId,
+    case_id: caseId,
+    channel: 'push',
+    status: 'sent',
+    message_type: 'sla_escalation',
+    payload: { title, message: `${message} (${minutesOverdue} min overdue)` },
+    error_message: undefined,
+  })
+}

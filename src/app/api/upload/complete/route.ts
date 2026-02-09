@@ -224,14 +224,52 @@ async function triggerAIProcessing(
     }
 
     console.log(`AI Processing: Completed for case ${caseId}, incident_type: ${incidentType}`)
+
+    // Trigger matching after AI processing completes
+    await triggerMatching(caseId)
   } catch (error) {
     console.error('AI Processing: Unexpected error:', error)
     // Try to set default classification on any error
     try {
       await setDefaultClassification(supabase, caseId)
+      // Still try to trigger matching even if AI failed
+      await triggerMatching(caseId)
     } catch (e) {
       console.error('AI Processing: Failed to set default classification:', e)
     }
+  }
+}
+
+/**
+ * Triggers the matching process for a case
+ * Calls the internal matching API
+ */
+async function triggerMatching(caseId: string): Promise<void> {
+  try {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+    const response = await fetch(`${appUrl}/api/matching/find-attorney`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ caseId }),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      console.error('Matching failed:', response.status, errorData)
+      return
+    }
+
+    const result = await response.json()
+    console.log(`Matching completed for case ${caseId}:`, {
+      success: result.success,
+      matched: result.match?.attorneyId ? true : false,
+      score: result.match?.score,
+    })
+  } catch (error) {
+    console.error('Failed to trigger matching:', error)
+    // Don't throw - matching failure shouldn't fail upload completion
   }
 }
 
