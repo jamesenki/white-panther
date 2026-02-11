@@ -182,32 +182,34 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ADM-01 | TBD | Pending |
-| ADM-02 | TBD | Pending |
-| ADM-03 | TBD | Pending |
-| ADM-04 | TBD | Pending |
-| ADM-05 | TBD | Pending |
-| ADM-06 | TBD | Pending |
-| ADM-07 | TBD | Pending |
-| ADM-08 | TBD | Pending |
-| ADM-09 | TBD | Pending |
-| ADM-10 | TBD | Pending |
-| ADM-11 | TBD | Pending |
-| BIL-01 | TBD | Pending |
-| BIL-02 | TBD | Pending |
-| BIL-03 | TBD | Pending |
-| BIL-04 | TBD | Pending |
-| BIL-05 | TBD | Pending |
-| BIL-06 | TBD | Pending |
-| BIL-07 | TBD | Pending |
-| BIL-08 | TBD | Pending |
+| ADM-01 | Phase 5 | Pending |
+| ADM-02 | Phase 5 | Pending |
+| ADM-03 | Phase 5 | Pending |
+| ADM-04 | Phase 5 | Pending |
+| ADM-05 | Phase 6 | Pending |
+| ADM-06 | Phase 6 | Pending |
+| ADM-07 | Phase 6 | Pending |
+| ADM-08 | Phase 6 | Pending |
+| ADM-09 | Phase 6 | Pending |
+| ADM-10 | Phase 6 | Pending |
+| ADM-11 | Phase 6 | Pending |
+| BIL-01 | Phase 7 | Pending |
+| BIL-02 | Phase 7 | Pending |
+| BIL-03 | Phase 7 | Pending |
+| BIL-04 | Phase 7 | Pending |
+| BIL-05 | Phase 8 | Pending |
+| BIL-06 | Phase 8 | Pending |
+| BIL-07 | Phase 8 | Pending |
+| BIL-08 | Phase 8 | Pending |
 
 **Coverage:**
-- v1.0 requirements: 29 total (Complete)
-- v1.1 requirements: 19 total
-- Mapped to phases: 0
-- Unmapped: 19 (pending roadmap)
+- v1.0 requirements: 29/29 mapped (Complete)
+- v1.1 requirements: 19/19 mapped (100% coverage)
+  - Phase 5 (Admin Foundation): 4 requirements
+  - Phase 6 (Attorney & User Management): 7 requirements
+  - Phase 7 (Billing Infrastructure): 4 requirements
+  - Phase 8 (Reporting & Invoices): 4 requirements
 
 ---
 *Requirements defined: 2026-02-02*
-*Last updated: 2026-02-11 after v1.1 milestone definition*
+*Last updated: 2026-02-11 after v1.1 roadmap creation*

@@ -2,24 +2,24 @@
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-02-02)
+See: .planning/PROJECT.md (updated 2026-02-11)
 
-**Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** v1.1 Milestone - Admin & Billing
+**Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege — no matter what happens to the phone or person, the recording is legally protected.
+**Current focus:** Phase 5 - Admin Foundation
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements for v1.1
-Last activity: 2026-02-11 — Milestone v1.1 started
+Phase: 5 of 8 (Admin Foundation)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-02-11 — v1.1 roadmap created, 4 phases defined for admin and billing milestone
 
-Progress: v1.0 complete, v1.1 planning
+Progress: [████████░░░░░░░░░░] 50% (v1.0 complete: 12/12 plans, v1.1 starting: 0/TBD plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
+- Total plans completed: 12 (v1.0)
 - Average duration: 15 min
 - Total execution time: 3.0 hours
 
@@ -27,16 +27,16 @@ Progress: v1.0 complete, v1.1 planning
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-attorney-portal | 3/3 | 74 min | 25 min |
-| 02-upload-pipeline | 2/2 | 21 min | 11 min |
-| 03-mobile-app | 3/3 | 63 min | 21 min |
-| 04-matching-ai | 2/2 | 13 min | 7 min |
+| 1. Attorney Portal | 3/3 | 74 min | 25 min |
+| 2. Upload Pipeline | 2/2 | 21 min | 11 min |
+| 3. Mobile App | 3/3 | 63 min | 21 min |
+| 4. Matching & AI | 2/2 | 13 min | 7 min |
 
 **Recent Trend:**
 - Last 5 plans: 03-02 (30min), 03-03 (25min), 04-01 (8min), 04-02 (5min)
-- Trend: Consistent execution, Phase 4 particularly fast
+- Trend: Consistent execution, acceleration in Phase 4
 
-*Updated after each plan completion*
+*Updated after v1.1 roadmap creation*
 
 ## Accumulated Context
 
@@ -45,206 +45,36 @@ Progress: v1.0 complete, v1.1 planning
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- Build order: Attorney portal first (need supply before demand)
-- Stack: React Native (mobile), Next.js (web), Supabase/PostgreSQL, Cloudflare Stream
-- AI: Anthropic Claude API with mandatory human review
-
-**New decisions from 01-01:**
-- Supabase SSR pattern: @supabase/ssr with cookies for server-side auth
-- Server actions for form handling (simpler than API routes)
-- TEXT[] arrays for jurisdictions/specializations (no join tables needed)
-- Middleware for route protection (centralized auth checks)
-
-**New decisions from 01-02:**
-- PII protected by RLS: client info only visible after case acceptance
-- Evidence always visible for any accessible case
-- Rejection limits: standard=5, priority=10, live=3 per month
-- Go Live requires both attorney live tier AND client premium tier
-
-**New decisions from 01-03:**
-- OneSignal for push notifications (player ID stored in JSONB)
-- Twilio SMS as fallback only for live-tier cases
-- Quiet hours stored as TIME type in Postgres
-- Notification log table for debugging and SLA tracking
-
-**New decisions from 02-01:**
-- Direct uploads via TUS to Cloudflare (bypasses our server for reliability)
-- requireSignedURLs: true for security on all video playback
-- privilege_confirmed_at set on server receipt (client completion callback)
-- Separate audit log table for chain of custody compliance per ISO/IEC 27037
-
-**New decisions from 02-02:**
-- Merkle-like hash combination: Final file hash computed by combining chunk hashes in order
-- Client computes chunk hashes during TUS upload, server combines for verification
-- Audit trail access is itself logged for full transparency
-
-**New decisions from 03-01:**
-- AsyncStorage for session persistence (not SecureStore) - Supabase stores non-sensitive session metadata
-- Path aliases with babel-plugin-module-resolver for clean imports (@/)
-- Shared database types copied from web app for type consistency
-- 60-second OTP resend cooldown to prevent abuse
-
-**New decisions from 03-02:**
-- Profile completion gate: Require name + phone + tier + 1 contact
-- Emergency contact limit: Maximum 5 contacts per user
-- Tier options: Standard (free) and Premium ($9.99/month)
-
-**New decisions from 03-03:**
-- expo-file-system/legacy API for SDK 54 compatibility
-- Module-level state pattern for recording service with subscription
-- Record to file first, then upload (true streaming deferred to v2)
-- Emergency contacts notified asynchronously (don't block recording start)
-
-**New decisions from 04-01:**
-- Claude Sonnet for classification (accuracy priority)
-- Claude Haiku for summaries (speed/cost priority)
-- Async AI processing - upload response not blocked
-- Default to 'other' incident type on AI failure
-- All AI outputs require attorney_reviewed = false
-
-**New decisions from 04-02:**
-- Matching weights: proximity:30, jurisdiction:25, specialization:25, availability:10, caseload:10
-- SLA deadlines: Premium 15min, Standard 2hr
-- Minimum viable score threshold: 20% of max
-- Haversine formula for distance (pure JS, no PostGIS runtime dependency)
+- v1.0: Attorney portal before mobile app (need supply before demand)
+- v1.0: Static rights prompts for MVP (real-time AI coaching deferred)
+- v1.0: Web dashboard only for attorneys (mobile attorney app deferred)
+- v1.0: AI classification required for MVP (matching quality depends on incident type)
+- v1.1: Security-first ordering (admin auth/audit BEFORE admin features BEFORE billing)
 
 ### Pending Todos
 
-None - All phases complete.
+None yet.
 
 ### Blockers/Concerns
 
-- Research flagged: Background upload on iOS needs prototype testing
-- Research flagged: Multi-state attorney licensing rules vary - may need legal counsel
-- Legal gap: Privilege attachment timing needs legal counsel opinion
+**Phase 5 (Admin Foundation):**
+- Privilege protection validation: Work with legal counsel to confirm privilege-blind admin role design meets professional responsibility requirements
 
-**User setup required:**
-- Supabase project needs to be created and configured
-- SQL migrations need to be run in Supabase SQL editor (00001 through 00005)
-- Email auth provider needs to be enabled
-- OneSignal account created and configured for push notifications
-- Twilio account created for SMS fallback (optional)
-- Cloudflare Stream account with API token (CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_STREAM_API_TOKEN, CLOUDFLARE_STREAM_SUBDOMAIN)
-- Supabase Phone Auth provider needs Twilio credentials configured
-- ANTHROPIC_API_KEY needs to be added to .env.local
-- PostGIS extension enabled (included in migration 00005)
-- Attorney practice locations (lat/lng/max_distance) need to be set in profiles
+**Phase 7 (Billing Infrastructure):**
+- Historical data strategy: Need to audit existing case states and identify what historical time/activity data exists before designing migration
+- Research flagged: Historical data migration needs deep dive into existing database schema
 
-## Phase 4 Summary (COMPLETE)
+**Phase 8 (Reporting & Invoices):**
+- LSC report format: Need deeper research into LSC GAR report format, outcome codes, and reporting deadlines
 
-Phase 4 (Matching & AI) is now complete with all 2 plans executed:
-
-1. **04-01**: AI Classification and Summary Generation (Wave 1) - COMPLETE
-   - AI-01: Classify incident type from recording - DONE
-   - AI-02: Generate event summary for attorney review - DONE
-   - AI-03: Mandatory human review flag - DONE
-
-2. **04-02**: Matching Algorithm and SLA Enforcement (Wave 2) - COMPLETE
-   - MAT-01: Match users to attorneys (proximity, jurisdiction, specialization, incident type) - DONE
-   - MAT-03: Tier-based SLA enforcement (Premium = 15 min, Standard = 2 hours) - DONE
-   - MAT-04: Rejected case cascade to next best attorney - DONE
-
-**Matching Algorithm Components:**
-- `src/lib/matching-algorithm.ts` - Weighted scoring with 5 components
-- `src/app/api/matching/find-attorney/route.ts` - Initial match endpoint
-- `src/app/api/matching/cascade/route.ts` - Rejection cascade endpoint
-
-**API Endpoints Added:**
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| /api/matching/find-attorney | POST | Match case to best attorney |
-| /api/matching/cascade | POST | Re-match after rejection |
-
-**Integration:**
-- Upload completion triggers matching after AI classification
-- Case rejection triggers cascade to next attorney
-- Premium cases get 15-min SLA, standard get 2-hour SLA
-
-## Phase 3 Summary (COMPLETE)
-
-Phase 3 (Mobile App) is complete with all 3 plans executed:
-
-1. **03-01**: Expo project setup with Supabase phone authentication - DONE
-2. **03-02**: Profile management with emergency contacts and tier selection - DONE
-3. **03-03**: One-tap recording with TUS upload and case status viewing - DONE
-
-**All USR user stories implemented:**
-- USR-01: Phone number verification (Plan 01)
-- USR-02: Profile setup (Plan 02)
-- USR-03: Emergency contacts (Plan 02)
-- USR-04: Tier selection (Plan 02)
-- USR-05: Emergency contact notifications (Plan 03)
-- USR-06: Attorney match confirmation (Plan 03)
-- USR-07: Case status viewing (Plan 03)
-
-**REC-01 implemented:**
-- REC-01: One-tap recording (Plan 03)
-
-**Mobile Navigation Structure:**
-```
-MainNavigator (BottomTabs)
-├── HomeTab (RecordingStack)
-│   ├── RecordingScreen (one-tap record)
-│   ├── RecordingActiveScreen (camera preview)
-│   └── CaseDetail
-├── CasesTab (CasesStack)
-│   ├── CaseListScreen
-│   └── CaseDetailScreen
-└── SettingsTab (SettingsStack)
-    └── SettingsScreen (placeholder)
-```
-
-**Key Services:**
-- `UploadService.ts` - TUS upload with chunk hash verification
-- `RecordingService.ts` - Camera recording with state subscriptions
-- `LocationService.ts` - GPS coordinate capture
-- `NotificationService.ts` - Emergency contact SMS trigger
-
-## Phase 2 Summary (Complete)
-
-Phase 2 (Upload Pipeline) is complete with all 2 plans executed:
-
-1. **02-01**: Upload Infrastructure - Cloudflare Stream integration, chain of custody schema
-2. **02-02**: Resumable Uploads - chunked upload API, hash verification, audit trail API
-
-**All REC user stories implemented:**
-- REC-02: Auto-upload during capture (infrastructure ready, client integration in Phase 3)
-- REC-03: Resume after crash/interruption (chunk tracking + resume endpoint)
-- REC-04: Privilege confirmation on receipt (privilege_confirmed_at field + audit log)
-- REC-05: GPS + timestamp capture (capture_gps_lat/lng, capture_timestamp fields)
-- REC-06: Chain of custody (SHA-256 hash verification + evidence_audit_log + access logging)
-
-**API Endpoints:**
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| /api/upload/initiate | POST | Start upload, get TUS URL |
-| /api/upload/chunk | POST | Record chunk metadata |
-| /api/upload/resume | GET | Get upload state for resumption |
-| /api/upload/complete | POST | Cloudflare webhook / client completion |
-| /api/evidence/[id]/audit | GET | Chain of custody for attorneys |
-| /api/notify/emergency-contacts | POST | Send SMS to emergency contacts |
-
-## Phase 1 Summary (Complete)
-
-Phase 1 (Attorney Portal) is complete with all 3 plans executed:
-
-1. **01-01**: Foundation - Next.js, Supabase auth, attorney profiles
-2. **01-02**: Case management - list, detail, accept/reject workflow
-3. **01-03**: AI notes and notifications - analysis display, push/SMS
-
-**All ATT user stories implemented:**
-- ATT-01: Register with bar credentials
-- ATT-02: Profile with jurisdiction, specialization, availability, tier
-- ATT-03: View pending cases list
-- ATT-04: Filter cases by type/status/tier
-- ATT-05: Accept or reject cases
-- ATT-06: Mark cases as resolved
-- ATT-07: AI-generated case notes with legal issues flagging
-- ATT-08: Push/SMS notifications for case matches
-- ATT-09: View full client info after acceptance
+**From v1.0 (may still apply):**
+- Background upload on iOS needs prototype testing
+- Multi-state attorney licensing rules vary - may need legal counsel
+- Privilege attachment timing needs legal counsel opinion
 
 ## Session Continuity
 
-Last session: 2026-02-09T12:58:55Z
-Stopped at: Completed 04-02-PLAN.md (Matching Algorithm) - ALL PHASES COMPLETE
-Resume file: None - Project complete
+Last session: 2026-02-11
+Stopped at: Roadmap creation complete for v1.1 milestone (Phases 5-8 defined)
+Resume file: None
+Next action: /gsd:plan-phase 5 to begin Phase 5 planning
