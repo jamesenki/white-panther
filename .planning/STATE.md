@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-02)
 
 **Core value:** Evidence uploaded to network storage is immediately protected by attorney-client privilege - no matter what happens to the phone or person, the recording is legally protected.
-**Current focus:** Phase 4 - Matching & AI (COMPLETE)
+**Current focus:** v1.1 Milestone - Admin & Billing
 
 ## Current Position
 
-Phase: 4 of 4 (Matching & AI)
-Plan: 2 of 2 in current phase
-Status: PHASE COMPLETE
-Last activity: 2026-02-09 - Completed 04-02-PLAN.md (Matching Algorithm)
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements for v1.1
+Last activity: 2026-02-11 — Milestone v1.1 started
 
-Progress: [████████████████] 100% (12/12 total plans)
+Progress: v1.0 complete, v1.1 planning
 
 ## Performance Metrics
 

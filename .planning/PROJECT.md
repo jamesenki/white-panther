@@ -1,5 +1,14 @@
 # White Panther
 
+## Current Milestone: v1.1 Admin & Billing
+
+**Goal:** Add administrative oversight and billing/reporting capabilities to the platform
+
+**Target features:**
+- Admin panel for attorney verification, user management, and system configuration
+- Billing system for user subscriptions, attorney time tracking, and invoice generation
+- Reporting tools for grant applications and financial tracking
+
 ## What This Is
 
 A civil rights protection platform with two components: a mobile app for users and a web dashboard for attorneys. Users can one-tap record encounters with law enforcement, with footage automatically uploading to network storage where it becomes attorney-client privileged information. Attorneys are matched to users based on proximity, jurisdiction, specialization, and incident type to provide either live guidance (premium tier) or async case review.
@@ -12,7 +21,43 @@ Evidence uploaded to network storage is immediately protected by attorney-client
 
 ### Validated
 
-(None yet — ship to validate)
+<!-- Shipped and confirmed in v1.0 -->
+
+**Attorney Portal (Phase 1)**
+- ✓ ATT-01: Attorney can register with bar credentials — v1.0
+- ✓ ATT-02: Attorney can set jurisdiction, specializations, availability, tier — v1.0
+- ✓ ATT-03: Attorney sees case list with AI summary — v1.0
+- ✓ ATT-04: Attorney can filter cases by type/status/tier — v1.0
+- ✓ ATT-05: Attorney can accept or reject cases — v1.0
+- ✓ ATT-06: Attorney can mark cases as resolved — v1.0
+- ✓ ATT-07: AI-generated case notes with legal issues flagging — v1.0
+- ✓ ATT-08: Push/SMS notifications for case matches — v1.0
+- ✓ ATT-09: Full client info after acceptance — v1.0
+
+**Upload Pipeline (Phase 2)**
+- ✓ REC-02: Auto-upload during capture — v1.0
+- ✓ REC-03: Resume after crash/interruption — v1.0
+- ✓ REC-04: Privilege confirmation on receipt — v1.0
+- ✓ REC-05: GPS + timestamp capture — v1.0
+- ✓ REC-06: Chain of custody verification — v1.0
+
+**Mobile App (Phase 3)**
+- ✓ USR-01: Phone number verification — v1.0
+- ✓ USR-02: Profile setup — v1.0
+- ✓ USR-03: Emergency contacts — v1.0
+- ✓ USR-04: Tier selection — v1.0
+- ✓ USR-05: Emergency contact notifications — v1.0
+- ✓ USR-06: Attorney match confirmation — v1.0
+- ✓ USR-07: Case status viewing — v1.0
+- ✓ REC-01: One-tap recording — v1.0
+
+**Matching & AI (Phase 4)**
+- ✓ MAT-01: Match based on proximity, jurisdiction, specialization, incident type — v1.0
+- ✓ MAT-03: Tier-based SLA enforcement — v1.0
+- ✓ MAT-04: Rejected case cascade — v1.0
+- ✓ AI-01: Classify incident type from recording — v1.0
+- ✓ AI-02: Generate event summary for attorney review — v1.0
+- ✓ AI-03: Mandatory human review flag — v1.0
 
 ### Active
 
@@ -105,4 +150,4 @@ Evidence uploaded to network storage is immediately protected by attorney-client
 | AI classification required for MVP | Matching quality depends on incident type; can't defer | — Pending |
 
 ---
-*Last updated: 2026-02-02 after initialization*
+*Last updated: 2026-02-11 after v1.1 milestone start*
