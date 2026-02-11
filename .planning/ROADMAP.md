@@ -2,13 +2,13 @@
 
 ## Milestones
 
-- ✅ **v1.0 MVP** - Phases 1-4 (shipped 2026-02-06)
-- 🚧 **v1.1 Admin & Billing** - Phases 5-8 (in progress)
+- **v1.0 MVP** - Phases 1-4 (shipped 2026-02-06)
+- **v1.1 Admin & Billing** - Phases 5-8 (in progress)
 
 ## Phases
 
 <details>
-<summary>✅ v1.0 MVP (Phases 1-4) - SHIPPED 2026-02-06</summary>
+<summary>v1.0 MVP (Phases 1-4) - SHIPPED 2026-02-06</summary>
 
 ### Phase 1: Attorney Portal
 **Goal**: Attorneys can create accounts, set their practice profile, and review cases with AI-generated summaries
@@ -78,7 +78,7 @@ Plans:
 
 </details>
 
-### 🚧 v1.1 Admin & Billing (In Progress)
+### v1.1 Admin & Billing (In Progress)
 
 **Milestone Goal:** Add administrative oversight and billing/reporting capabilities to enable grant-funded operations and compliance
 
@@ -93,7 +93,11 @@ Plans:
   2. Admin cannot view case evidence content (privilege-blind enforcement)
   3. All admin actions are logged to tamper-evident audit trail
   4. Admin can configure system settings (tier pricing, SLA thresholds)
-**Plans**: TBD
+**Plans**: 2 plans in 2 waves
+
+Plans:
+- [ ] 05-01-PLAN.md - Database foundation, JWT hook, admin client, role utils, audit logger (Wave 1)
+- [ ] 05-02-PLAN.md - Admin route protection, settings UI, audit log viewer (Wave 2)
 
 #### Phase 6: Attorney & User Management
 **Goal**: Admins can verify attorneys, manage accounts, and monitor system users
@@ -134,7 +138,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -142,7 +146,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 2. Upload Pipeline | v1.0 | 2/2 | Complete | 2026-02-05 |
 | 3. Mobile App | v1.0 | 3/3 | Complete | 2026-02-06 |
 | 4. Matching & AI | v1.0 | 2/2 | Complete | 2026-02-06 |
-| 5. Admin Foundation | v1.1 | 0/TBD | Not started | - |
+| 5. Admin Foundation | v1.1 | 0/2 | Planned | - |
 | 6. Attorney & User Management | v1.1 | 0/TBD | Not started | - |
 | 7. Billing Infrastructure | v1.1 | 0/TBD | Not started | - |
 | 8. Reporting & Invoices | v1.1 | 0/TBD | Not started | - |
