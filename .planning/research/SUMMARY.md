@@ -1,243 +1,299 @@
 # Project Research Summary
 
-**Project:** White Panther - Civil Rights Protection Platform
-**Domain:** Legal Tech / Safety Apps / Evidence Management
-**Researched:** 2026-02-02
-**Confidence:** MEDIUM-HIGH
+**Project:** White Panther - Civil Rights Protection Platform (Admin Panel & Billing Milestone)
+**Domain:** Legal services SaaS (grant-funded legal aid administration)
+**Researched:** 2026-02-11 (admin/billing), 2026-02-02 (original platform)
+**Confidence:** HIGH
 
 ## Executive Summary
 
-White Panther operates at the intersection of three domains: safety/incident recording apps (like Mobile Justice), legal service platforms (attorney-client portals), and forensic evidence management systems. The core value proposition is unique: evidence uploaded to network storage is immediately protected by attorney-client privilege, regardless of what happens to the phone or user. This requires treating every technical decision through the lens of legal admissibility and privilege preservation.
+White Panther is adding admin panel and billing capabilities to an existing civil rights platform that connects citizens to attorneys during police encounters. This milestone extends a validated product (mobile evidence recording, attorney matching, case management) with administrative oversight and grant-compliant reporting. The core challenge is maintaining attorney-client privilege protection while enabling operational visibility.
 
-The recommended approach combines **React Native with offline-first architecture** for bulletproof evidence capture, **Supabase (PostgreSQL) with Row-Level Security** for attorney-client privilege enforcement at the data layer, and **Cloudflare Stream** for cost-effective video handling. The architecture follows 2026 best practices: microservices with event-driven async processing, chunked uploads with checkpoint-based resumability, and zero-trust data isolation. The critical insight is that upload reliability is the core value proposition - if the video does not successfully upload before phone seizure, the entire value proposition fails.
+The recommended approach uses Refine (headless admin framework) integrated with existing Supabase backend, implementing privilege-blind admin roles where admins manage operations through metadata without accessing case evidence. The billing system serves grant reporting needs (not payment processing), using time-series usage tracking that supports retrospective data import for historical reporting. Critical implementation order: establish role-based access control and audit logging FIRST, then build admin features, then add billing on top of validated access patterns.
 
-Key risks center on six critical pitfalls: (1) chain of custody failures making evidence inadmissible, (2) attorney-client privilege violations through technology choices, (3) video upload failures in hostile conditions, (4) push notification delivery failures breaking attorney SLAs, (5) AI bias in incident classification, and (6) multi-jurisdictional attorney licensing violations. Each requires mitigation from Phase 1, not bolted on later. The margin for error is zero - users recording police encounters cannot afford app crashes, attorneys facing SLA commitments cannot afford notification failures, and courts cannot accept compromised evidence chains.
+Key risk: Privilege breach via over-permissioned admin access. Legal aid platforms contain attorney-client privileged materials that corporate-style "admin sees everything" patterns would compromise. The mitigation is privilege-respecting role design from day one, treating evidence access as a privileged operation requiring explicit authorization and comprehensive audit trails, not a default admin capability.
 
 ## Key Findings
 
-### Recommended Stack
+### Recommended Stack (Updated)
 
-The stack prioritizes legal compliance, upload reliability, and production-ready foundations. All versions verified from official 2026 sources.
+Building on White Panther's validated stack (Next.js 16+, Supabase, React Native 0.83+, Cloudflare Stream, Anthropic Claude), the admin and billing additions use headless patterns that integrate with existing infrastructure. Refine 6.0 provides admin scaffolding without UI lock-in, wrapping the existing Supabase client. TanStack Table powers sortable/filterable data grids. PDFKit generates grant-compliant invoice PDFs server-side without headless browser overhead. Stripe Node SDK extends existing payment foundation for usage-based billing.
 
-**Core technologies:**
-- **React Native 0.83+ / Expo**: Mobile framework - better native integration for video recording and background uploads than Flutter; New Architecture eliminates JavaScript bridge
-- **Next.js 16.1+**: Web dashboard - Turbopack stable, React Server Components, SSR for fresh attorney data
-- **PostgreSQL 16+ / Supabase**: Database - ACID compliance required for legal data; Row-Level Security enforces privilege boundaries at database level
-- **PostGIS**: Geospatial - proximity-based attorney matching (attorneys within X miles, by jurisdiction)
-- **Cloudflare Stream**: Video storage/delivery - simpler than AWS multi-service orchestration, flat pricing, edge AI for captioning
-- **Anthropic Claude API**: AI features - Haiku for real-time classification, Sonnet for summaries, Opus for complex legal analysis; 200K context windows for case files
-- **tRPC v11**: API layer - end-to-end TypeScript type safety between mobile, web, and backend
-- **Stripe**: Billing - usage-based pricing for tiered service (Standard vs Premium)
+**Admin Panel Technologies:**
+- **Refine 6.0 + @refinedev/supabase**: Admin framework integrating with existing Supabase backend - open-source alternative to React Admin Enterprise features, provides CRUD scaffolding and real-time updates
+- **TanStack Table v8**: Data grid engine for attorney verification queues, user lists, time tracking - industry standard with server-side pagination and filtering
+- **shadcn/ui data tables**: Pre-built components on TanStack Table foundation - consistent with existing UI patterns
+- **React Hook Form 7.x + Zod**: Form management for admin operations - type-safe validation
+- **Recharts 2.x**: Analytics charts for billing dashboards - declarative React components
 
-**Critical infrastructure:**
-- **AWS KMS**: Encryption at rest with customer-managed keys for legal defensibility
-- **OneSignal**: Push notifications with advanced targeting for attorney SLAs (FCM backup)
-- **Sentry**: Error tracking (start here, add DataDog for full observability at scale)
+**Billing System Technologies:**
+- **PDFKit 0.15.x**: Invoice PDF generation for grant reporting - lightweight (500KB), programmatic control, no headless browser required
+- **Stripe Node SDK 20.3.1**: Server-side billing extending existing Stripe foundation - API version 2026-01-28
+- **date-fns 3.x**: Date manipulation for billing periods, time tracking timestamps
+- **Upstash/ratelimit**: Edge-compatible rate limiting for admin endpoints and webhooks - distributed state for serverless
 
-### Expected Features
+**Existing Stack (Unchanged):**
+- React Native 0.83+ / Expo for mobile
+- Next.js 16.1+ for web dashboard
+- PostgreSQL 16+ / Supabase with PostGIS
+- Cloudflare Stream for video
+- Anthropic Claude API for AI features
+- OneSignal for push notifications
+
+### Expected Features (Admin & Billing)
+
+Admin panels for grant-funded legal services differ significantly from commercial legal software. The focus is operational oversight and grant compliance reporting, not client billing or invoicing. White Panther's admin needs center on attorney verification, case monitoring, time documentation, and multi-funder reporting.
 
 **Must have (table stakes):**
+- User management with role-based permissions (attorneys, admins, support have different access)
+- Attorney profile management with bar verification workflow
+- Case overview dashboard with filtering (status, attorney, case type, date range)
+- Basic time tracking (manual entry, 15-min increments, case association)
+- Grant/funder registry with budget tracking
+- Single-grant time allocation per entry
+- Basic reporting with CSV export (case volume, time by grant)
+- Comprehensive audit trail (all CRUD operations with user, timestamp, before/after values)
+
+**Should have (competitive advantage):**
+- Multi-grant time allocation (split single entry across multiple funding sources)
+- LSC-compliant outcome tracking (success rates, benefits obtained)
+- Grant compliance pre-flight checks (budget validation, deadline alerts)
+- Bulk case operations (assignment, reassignment, status updates)
+- Client outcome financial tracking (dollar benefits obtained, losses prevented)
+- Automated grant report generation (one-click funder-specific formats)
+
+**Defer (v2+):**
+- AI-powered time capture (automatically suggests entries from activity)
+- Customizable dashboard widgets (drag-and-drop builder)
+- Integration with accounting systems (QuickBooks API)
+- Mobile admin app (responsive web sufficient initially)
+
+**Anti-features (explicitly avoid):**
+- Real-time everything (5-15 min refresh sufficient, avoid WebSocket complexity)
+- Complex multi-level approval workflows for time entry (post-entry audit instead)
+- Built-in invoicing/payment processing (introduces PCI compliance, trust accounting)
+- Feature parity with commercial legal software (Clio/MyCase serve different business model)
+- Direct client communication from admin panel (breaks attorney-client relationship)
+- Granular case-level access control (creates permission management nightmare)
+
+**Original Platform Features (Existing):**
 - One-tap incident recording with automatic cloud backup
 - Emergency contact notification with location
-- Location + timestamp tagging for all evidence
-- Secure encrypted messaging (attorney-client)
-- Chain of custody preservation (hash verification, access logging, immutable storage)
-- Know Your Rights content (in-app reference)
-- Mobile-first design (works under stress, poor connectivity, one-handed)
-- Privacy controls (who sees what, anonymity options)
-- Document sharing with access controls
-
-**Should have (competitive differentiators):**
-- Attorney-client privilege from capture moment (THE core differentiator)
-- AI incident classification (traffic stop / arrest / protest / other)
-- AI-generated case summaries (with mandatory human review)
+- Attorney-client privilege from capture moment (core differentiator)
+- AI incident classification and case summaries
 - Tiered service model (Standard async vs Premium live attorney)
-- Background recording continuation (even if app closed/killed)
-- Automatic transcription with keyword search
+- Chain of custody preservation for evidence
 
-**Defer to v2+:**
-- Live attorney video calls during incidents (WebRTC complexity, defer to Phase 3+)
-- Witness alert system (notify nearby users)
-- Multi-angle evidence collection (multiple witnesses to same incident)
-- Incident pattern tracking (history of encounters)
-- Multilingual support beyond English/Spanish (launch English/Spanish, add based on demand)
+### Architecture Approach (Admin & Billing Integration)
 
-**Anti-features (deliberately NOT building):**
-- Public incident feed (privacy risks, vigilante behavior)
-- Automated police notification (dangerous when police are the threat)
-- Social media integration (undermines privilege)
-- Freemium with storage limits (legal evidence cannot be deleted)
-- Facial recognition on subjects (privacy nightmare)
-- Automated legal advice (unauthorized practice of law)
-- Third-party analytics/tracking (privacy violation in civil rights context)
+Admin and billing capabilities extend White Panther's existing Next.js + Supabase architecture using service role bypass pattern. Admins use separate Supabase client with service_role credentials that bypass Row Level Security for operational queries, while regular users continue operating under RLS policies. Middleware-based route protection validates admin roles before rendering any `/admin/*` pages. Billing uses time-series event tracking with usage_events table that supports idempotent inserts and retrospective data import.
 
-### Architecture Approach
+**New Components (Admin & Billing):**
+1. **Admin Role & Access Layer** — Middleware validates admin role from Supabase Auth metadata, admin API routes use service_role client to query across all users/attorneys/cases, audit logs record all privileged operations
+2. **Domain-Driven Admin Modules** — Organized by business function (attorneys/, cases/, billing/, moderation/, system/) rather than generic CRUD, each module uses service_role queries with audit logging
+3. **Usage Metering & Billing** — Time-series usage_events table tracks billable operations (AI analysis, storage, notifications), monthly cron aggregates events into invoices with line items, supports multi-grant allocation per case
+4. **Grant Reporting Engine** — Pre-computes monthly summaries, funder-as-filter built into queries, generates PDFs with PDFKit for LSC/IOLTA/foundation requirements
+5. **Audit & Compliance Infrastructure** — Append-only admin_audit_log table with 7-year retention, logs capture actor, action, resource, authorization basis, stored separately from application data for tamper-evidence
 
-The architecture follows **microservices with event-driven async processing**, **offline-first mobile clients**, and **zero-trust data isolation**. Video upload is treated as a distributed transaction with checkpoint-based resumability. Privilege compliance is enforced at the cryptographic/database level (RLS), not just application code.
+**Existing Architecture (Unchanged):**
+- Mobile Client Layer (offline-first, chunked upload with checkpointing)
+- Upload Service (pre-signed URLs, hash verification)
+- Video Processing Service (Cloudflare Stream)
+- AI Classification Service (Claude API with RAG)
+- Matching Service (PostGIS proximity + specialty matching)
+- Notification Service (OneSignal + SMS fallback)
+- Case Management Service (existing database layer)
 
-**Major components:**
-1. **Mobile Client Layer**: Offline-first with embedded database, chunked upload with checkpointing, background service persistence
-2. **API Gateway (Kong/Ambassador)**: Single entry point, auth, routing, rate limiting
-3. **Upload Service**: Pre-signed S3 URLs for direct upload, chunk tracking, hash verification
-4. **Video Processing Service**: Transcode to multiple resolutions, thumbnails, triggered by event
-5. **AI Classification Service**: RAG architecture for incident classification, mandatory human review
-6. **Matching Service**: Real-time attorney matching (weighted scoring: proximity, specialization, availability, caseload)
-7. **Case Management Service**: CRUD, lifecycle, evidence attachment
-8. **Notification Service**: Multi-channel (push, SMS, email), SLA tracking, delivery receipts
-9. **Event Bus (Kafka/SQS)**: Async inter-service communication, guaranteed delivery
-10. **Database Layer**: PostgreSQL with RLS, PostGIS, optional vector DB for AI embeddings
-11. **Object Storage + CDN**: S3/GCS for video blobs, CloudFront for delivery, metadata in database
+**Key Admin/Billing Patterns:**
+- Service role bypass for admin queries (regular users under RLS, admins bypass for oversight)
+- Privilege-blind admin roles (admins see metadata/statistics but NOT case evidence without explicit authorization)
+- Retrospective billing data import (created_at vs system_recorded_at timestamps)
+- Idempotent usage event tracking (idempotency_key prevents double-billing from retries)
+- Materialized views for analytics (avoid scanning entire cases table on every dashboard load)
 
-**Critical architectural decisions:**
-- Pre-signed URLs for direct S3 upload (saves backend bandwidth)
-- Event-driven async processing (upload does not wait for transcoding)
-- PostgreSQL RLS for multi-tenant isolation (attorney-client privilege at DB level)
-- RAG for AI classification (prevents hallucination via legal database grounding)
-- Managed services for MVP (AWS MediaConvert, Supabase Auth) to accelerate time-to-market
+### Critical Pitfalls (Admin & Billing Specific)
 
-### Critical Pitfalls
+Based on research into grant-funded legal platform deployments and SaaS billing integrations, seven critical failure modes emerge specific to ADDING these features to an existing system. Most severe is privilege breach via over-permissioned admin access, which can waive attorney-client privilege protections. Second is deploying billing without historical data strategy, making grant reports impossible for pre-system periods.
 
-1. **Chain of Custody Failures**: Evidence ruled inadmissible because metadata altered, access logs incomplete, or unauthorized modifications. **Prevention:** SHA-256 hash on upload, write-once storage, comprehensive access logging, work only with copies for processing.
+1. **Privilege breach via admin access** — Default "admin sees everything" pattern exposes attorney-client privileged case evidence to unauthorized personnel. AVOID: Implement privilege-blind admin roles where admins query metadata only. Create separate "case reviewer" role with explicit audit trail for privileged access. Require client consent logging before admins view evidence.
 
-2. **Attorney-Client Privilege Violations**: Using public AI (ChatGPT) for classification waives privilege. Third-party services with access to communications. **Prevention:** Enterprise AI only with zero data retention, separate privilege data stores, explicit access controls, no third-party access to privileged data.
+2. **Retrofit billing without historical data strategy** — Billing system launches but can't generate reports for grant periods predating deployment, failing primary use case. AVOID: Design schema with created_at vs system_recorded_at timestamps. Plan data migration extracting historical case activity. Validate can generate full prior-year grant report before launch.
 
-3. **Video Upload Failures**: User records evidence but upload fails/stalls, discovered only when needed for court. **Prevention:** Offline-first with embedded DB, chunked uploads with retry, hash verification, never delete local until server confirms, background upload protection.
+3. **Role sprawl and overlapping permissions** — Creating many granular roles (case_viewer, case_editor, evidence_uploader, admin_readonly) that overlap confusingly, creating security gaps. AVOID: Start with 5-7 organization-level roles tied to real jobs. Use role hierarchies (SystemAdmin inherits BillingAdmin). Test permission boundaries for role combinations.
 
-4. **Push Notification Delivery Failures**: FCM/APNs provide only "best effort" - 20-40% fail due to device/OS restrictions. Attorney misses SLA. **Prevention:** Multi-channel fallback (push -> SMS 30s -> phone call 2min -> email), delivery receipts, dead-letter queue with retry, SLA exception for platform failures.
+4. **Audit logs that don't meet compliance standards** — Logs exist but lack required fields (precise timestamps, user locations, authorization basis) or retention policies (HIPAA/SEC 6 years, SOX 7 years). AVOID: Log structure must include timestamp with timezone, user_id, user_role, action_type, resource_id, resource_type, IP address, outcome. Store in append-only tamper-evident storage separate from application database. Implement 7-year retention with hot/cold storage strategy.
 
-5. **AI Bias in Classification**: Model misclassifies incidents involving people of color as "low priority." Disparate impact liability (Mobley v. Workday). **Prevention:** Mandatory human review of ALL classifications, fairness testing across demographics, no autonomous AI decisions.
+5. **Broken access control via client-side enforcement** — Admin features check permissions in frontend (hiding UI elements) but don't enforce on backend, allowing attackers to bypass UI and call APIs directly. AVOID: Every protected endpoint must verify user identity, role, and resource access rights. Use authorization middleware. Test with API clients (curl, Postman) that non-admins cannot call admin endpoints.
 
-6. **Multi-Jurisdictional Licensing Violations**: Attorneys practicing across state lines without proper licensing = unauthorized practice of law. **Prevention:** Verify bar admission via state bar APIs, geo-match client location to attorney licenses, hard block on jurisdiction mismatch.
+6. **Grant reporting without multi-funder attribution** — Billing tracks activity but doesn't attribute work to specific grant funders, making funder-specific reports impossible without manual sorting. AVOID: Design case-level funding source tracking with multi-funder support. Capture funding source at case intake. Support percentage allocation across grants.
+
+7. **Billing system ignores existing case states** — New billing system can't handle cases in complex existing states (closed before system existed, transferred between attorneys, partial work done). AVOID: Audit existing database case states before design. Design billing state machine accommodating pre-system activity. Test with real production data, not just synthetic test data.
+
+**Original Platform Pitfalls (Still Relevant):**
+- Chain of custody failures (SHA-256 hashing, write-once storage)
+- Video upload failures (offline-first, chunked uploads)
+- Push notification delivery failures (multi-channel fallback)
+- AI bias in classification (mandatory human review)
+- Multi-jurisdictional licensing violations (geo-matching)
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure follows the dependency graph and architectural boundaries:
+Based on combined research, the admin and billing milestone follows strict security-first ordering: establish access control and audit foundations BEFORE building admin features, then validate admin patterns BEFORE adding billing complexity. This prevents retrofitting security into features and avoids privilege breaches.
 
-### Phase 1: Core Infrastructure
-**Rationale:** Foundation required for all other components. API Gateway and Auth are prerequisites for everything.
-**Delivers:** Basic platform skeleton, user/attorney authentication, database schema, object storage
-**Addresses:** None directly (infrastructure)
-**Avoids:** Building on unstable foundation
-**Technologies:** PostgreSQL/Supabase, API Gateway, Auth Service, S3 bucket setup
+### Suggested Phase Structure (Admin & Billing Milestone)
+
+**Phase 1: Admin Foundation (Security & Access Control)**
+**Rationale:** Cannot build admin features without role enforcement and audit infrastructure. Attorney-client privilege protection requires privilege-blind roles from day one, not retrofitted later.
+**Delivers:** Admin authentication, role-based access control, audit logging, protected admin routes
+**Addresses:** User management with roles (FEATURES), middleware-based access control (ARCHITECTURE), privilege breach prevention (PITFALL #1), broken access control prevention (PITFALL #5), audit logging compliance (PITFALL #4)
+**Avoids:** Privilege breach, role sprawl, missing audit trails
 **Duration estimate:** 2-3 weeks
+**Research flag:** Standard patterns - skip research-phase
 
-### Phase 2: Attorney Portal (Web Dashboard)
-**Rationale:** Client requested attorney portal first. Tests core flows without mobile complexity. Attorneys need to see value before committing to SLAs.
-**Delivers:** Attorney login, case list view, video playback, case details, basic case creation (admin)
-**Addresses:** Secure messaging (basic), document viewing, mobile-first responsive design
-**Avoids:** None critical (low-risk phase)
-**Technologies:** Next.js 16.1, Supabase RLS, Cloudflare Stream playback, shadcn/ui
+**Phase 2: Attorney Management (Admin Operations)**
+**Rationale:** Highest admin priority is verifying attorneys before they take cases. Validates admin access patterns before expanding to other domains.
+**Delivers:** Attorney verification queue, bar number approval workflow, attorney detail pages, verification email notifications
+**Addresses:** Attorney profile management (FEATURES), domain-driven admin modules (ARCHITECTURE)
+**Uses:** Service role bypass pattern, audit logging from Phase 1
+**Avoids:** Building multiple admin domains before validating patterns
+**Duration estimate:** 2-3 weeks
+**Research flag:** Standard patterns - skip research-phase
+
+**Phase 3: Case Oversight (Operational Visibility)**
+**Rationale:** Enables admins to monitor case resolution and flag issues. Tests privilege-blind access patterns with sensitive data.
+**Delivers:** All-cases list (service_role queries), case analytics dashboard, flagging system, evidence moderation queue
+**Addresses:** Case overview dashboard (FEATURES), privilege-blind admin queries (ARCHITECTURE)
+**Uses:** Materialized views for performance, service_role client
+**Avoids:** Performance traps from scanning entire cases table
 **Duration estimate:** 3-4 weeks
+**Research flag:** Standard patterns - skip research-phase
 
-### Phase 3: Upload Pipeline
-**Rationale:** Enables evidence submission. Must be bulletproof before mobile app launches.
-**Delivers:** Pre-signed URL generation, chunked upload coordination, hash verification, video transcoding
-**Addresses:** Automatic cloud backup, chain of custody preservation
-**Avoids:** Chain of custody failures, video upload failures
-**Technologies:** Upload Service, Video Processing Service, Event Bus (SQS), Cloudflare Stream
+**Phase 4: Billing Infrastructure (Data Foundation)**
+**Rationale:** Requires understanding of usage patterns from Phases 1-3. Validates historical data strategy before building user-facing features.
+**Delivers:** Billing tables, usage tracking library, instrumented API routes, invoice generation cron, historical data migration
+**Addresses:** Basic time tracking, grant/funder registry, single-grant allocation (FEATURES), usage metering architecture (ARCHITECTURE), historical data strategy (PITFALL #2), billing state handling (PITFALL #7)
+**Uses:** Time-series event tracking, retrospective import
+**Avoids:** Deploying billing without historical completeness
+**Duration estimate:** 4-5 weeks
+**Research flag:** NEEDS RESEARCH - historical data migration strategy requires deep dive into existing database schema and case lifecycle states
+
+**Phase 5: Billing Admin UI (Oversight & Reporting)**
+**Rationale:** Depends on billing data from Phase 4. Admin visibility into revenue and compliance.
+**Delivers:** Usage summary dashboard, invoice management UI, revenue analytics, payment reconciliation, manual invoice generation
+**Addresses:** Basic reporting with CSV export (FEATURES), grant reporting engine (ARCHITECTURE)
+**Uses:** Billing data from Phase 4, admin patterns from Phases 1-3
+**Avoids:** Building reporting before data exists
 **Duration estimate:** 3-4 weeks
+**Research flag:** Standard patterns - skip research-phase
 
-### Phase 4: Mobile App MVP
-**Rationale:** Depends on upload pipeline being stable. Core user-facing product.
-**Delivers:** One-tap recording, offline-first local storage, background upload, user registration
-**Addresses:** One-tap recording, emergency contact notification, location tagging, Know Your Rights content
-**Avoids:** Video upload failures (offline-first), biometric authentication failures (PIN fallback)
-**Technologies:** React Native 0.83, Expo, react-native-background-upload, WorkManager/Background Tasks
-**Duration estimate:** 4-6 weeks
-
-### Phase 5: Matching + Notifications
-**Rationale:** Requires attorneys and cases to exist. Completes the value chain (user uploads -> attorney notified -> attorney accepts).
-**Delivers:** Real-time attorney matching, multi-channel notifications, SLA tracking
-**Addresses:** Attorney-client privilege from capture (matching completes privilege chain)
-**Avoids:** Push notification delivery failures (SMS fallback), multi-jurisdictional licensing violations (geo-matching)
-**Technologies:** Matching Service, PostGIS, Notification Service, OneSignal, Twilio (SMS fallback)
+**Phase 6: Multi-Funder Support (Grant Compliance)**
+**Rationale:** Extends validated billing system with complex allocation logic. Requires working single-funder billing first.
+**Delivers:** Multi-grant time allocation, funder-filtered reporting, grant compliance checks, LSC-compliant outcome tracking
+**Addresses:** Multi-grant allocation, outcome tracking, compliance checks (FEATURES), multi-funder attribution (PITFALL #6)
+**Uses:** Existing billing tables with funder attribution fields
+**Avoids:** Building complex allocation before validating simple case
 **Duration estimate:** 3-4 weeks
-
-### Phase 6: AI Classification
-**Rationale:** Nice-to-have, not MVP blocker. Requires training data (real cases from Phases 4-5).
-**Delivers:** Incident type classification, case summaries, priority flagging
-**Addresses:** AI incident classification, AI-generated case summaries
-**Avoids:** AI bias (mandatory human review)
-**Technologies:** Anthropic Claude API (Haiku/Sonnet), RAG architecture, vector database
-**Duration estimate:** 3-4 weeks
-
-### Phase 7: Advanced Features
-**Rationale:** Post-MVP enhancements after core value proven.
-**Delivers:** Enhanced attorney-client messaging, case collaboration, analytics dashboard, advanced search
-**Addresses:** Deferred features (live video calls, multilingual support, witness alerts)
-**Avoids:** Latency issues (WebRTC for live streaming, edge deployment)
-**Duration estimate:** Ongoing
+**Research flag:** NEEDS RESEARCH - LSC grant reporting requirements are complex and evolving, need specific LSC GAR report format research
 
 ### Phase Ordering Rationale
 
-- **Infrastructure first:** All services depend on API Gateway, Auth, Database, Object Storage
-- **Attorney Portal before Mobile:** De-risks backend, validates core flows, gets attorney buy-in early
-- **Upload Pipeline before Mobile App:** Mobile app worthless if upload unreliable; pipeline must be bulletproof
-- **Matching after Mobile:** Requires both attorneys (Phase 2) and users (Phase 4) in system
-- **AI deferred:** Needs training data from real usage; not MVP-critical; avoids AI bias risks early
+- **Security first**: Admin access control (Phase 1) blocks all subsequent admin features until privilege protection is established. Cannot build attorney management or case oversight without validated RBAC.
+- **Simple before complex**: Single-grant billing (Phase 4) must work before adding multi-funder complexity (Phase 6). Validates data model and reporting with simple case first.
+- **Data before UI**: Billing infrastructure and data migration (Phase 4) precedes admin billing UI (Phase 5). Ensures data exists and is complete before building dashboards.
+- **Validate patterns before scaling**: Attorney management (Phase 2) validates service_role queries and audit logging before expanding to case oversight (Phase 3). Proves access patterns work before replicating across domains.
+- **Dependency respect**: Case oversight (Phase 3) depends on admin authentication (Phase 1). Billing UI (Phase 5) depends on billing data (Phase 4). Multi-funder (Phase 6) depends on single-funder (Phase 4).
+
+### Integration with Existing Platform
+
+This milestone builds on validated White Panther platform components:
+- **Extends existing Supabase backend** with admin tables (user_roles, admin_audit_log, usage_events, invoices)
+- **Wraps existing Supabase client** with Refine data provider - no backend changes required
+- **Instruments existing API routes** with usage tracking (AI analysis, storage, notifications)
+- **Uses existing shadcn/ui patterns** for consistent admin UI
+- **Leverages existing Stripe integration** for usage-based billing extensions
 
 ### Research Flags
 
 **Phases likely needing deeper research during planning:**
-- **Phase 3 (Upload Pipeline):** Background upload on iOS 26.1 PhotoKit extension needs prototype testing; Android background execution policies require validation
-- **Phase 5 (Matching):** Multi-state attorney licensing rules vary significantly; need legal counsel review of geo-matching logic
-- **Phase 6 (AI Classification):** RAG architecture for legal domain needs legal database partnerships; fairness testing framework needs definition
+- **Phase 4 (Billing Infrastructure)**: Historical data migration strategy needs deep dive into existing database schema and case lifecycle states. Research how to extract and validate historical time/activity data.
+- **Phase 6 (Multi-Funder Support)**: LSC grant reporting requirements are complex and evolving. Research specific LSC GAR report format, outcome codes, and reporting deadlines.
 
-**Phases with standard patterns (skip research-phase):**
-- **Phase 1 (Core Infrastructure):** Well-documented Supabase/PostgreSQL patterns
-- **Phase 2 (Attorney Portal):** Standard Next.js dashboard, no unusual requirements
-- **Phase 7 (Advanced Features):** Defer research until Phase 6 complete
+**Phases with well-documented patterns (skip research-phase):**
+- **Phase 1 (Admin Foundation)**: RBAC in Next.js + Supabase is well-established pattern with clear documentation. Service role bypass and middleware auth widely documented.
+- **Phase 2 (Attorney Management)**: Standard CRUD operations with admin UI. Clear patterns from Refine docs and shadcn/ui data table examples.
+- **Phase 3 (Case Oversight)**: Extension of Phase 2 patterns. Same admin access model, different data domain.
+- **Phase 5 (Billing Admin UI)**: Builds on validated Phase 4 data model and Phase 1-3 admin UI patterns. Reporting queries documented in TanStack Table and Recharts examples.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | All versions verified from official 2026 sources; production-proven combinations |
-| Features | MEDIUM-HIGH | Table stakes well-documented across competitors; differentiators (privilege from capture) need legal validation |
-| Architecture | MEDIUM | Patterns well-documented; upload reliability in adversarial conditions (phone seizure) needs prototype testing |
-| Pitfalls | HIGH | Multiple authoritative sources (Bloomberg Law, ACLU, Harvard Law, state bar associations); case law cited |
+| Stack (Admin/Billing) | HIGH | All technologies verified with official sources. Refine 6.0 released January 2026, official Supabase integration verified. PDFKit and TanStack Table production-proven. |
+| Stack (Original Platform) | HIGH | All versions verified from official 2026 sources; production-proven combinations. |
+| Features (Admin/Billing) | MEDIUM | Based on LegalServer (leading legal aid platform) and LSC requirements. Some features need validation with actual legal aid organizations for priority confirmation. |
+| Features (Original Platform) | MEDIUM-HIGH | Table stakes well-documented across competitors; differentiators (privilege from capture) need legal validation. |
+| Architecture (Admin/Billing) | HIGH | Service role bypass and RBAC patterns well-documented in Supabase + Next.js ecosystem. Billing architecture patterns verified from Orb, Stripe docs. |
+| Architecture (Original Platform) | MEDIUM | Patterns well-documented; upload reliability in adversarial conditions needs prototype testing. |
+| Pitfalls (Admin/Billing) | HIGH | Privilege breach risks verified from legal ethics sources (IAPP, ABA). Billing retrofit pitfalls from SaaS implementation guides. Audit compliance from GDPR/FedRAMP sources. |
+| Pitfalls (Original Platform) | HIGH | Multiple authoritative sources (Bloomberg Law, ACLU, Harvard Law); case law cited. |
 
-**Overall confidence:** MEDIUM-HIGH
+**Overall confidence:** HIGH
+
+Research covers established patterns (Next.js admin panels, Supabase RBAC, usage-based billing) with strong documentation. The novel aspect is applying these to grant-funded legal services, which has less documentation but clear requirements from LSC. Privilege protection requirements are well-established in legal ethics literature.
 
 ### Gaps to Address
 
-**Gaps requiring business/legal input:**
-- **Privilege attachment timing:** Can attorney-client privilege legally attach at moment of recording, before attorney reviews? Needs legal counsel opinion.
-- **Multi-jurisdiction privilege rules:** Attorney in State A, user in State B - whose rules govern? Needs legal research.
-- **HIPAA requirements:** Does attorney-client privilege require HIPAA compliance? Probably not, but some law firms may require.
-- **Data residency:** Do jurisdictions require data stored in-region? May need multi-region architecture.
-- **Video retention policy:** How long to keep videos? Affects storage costs significantly.
-- **Attorney bar verification API:** Which states have APIs? Manual verification fallback needed.
+**During planning (Admin & Billing specific):**
+- **Existing case states audit**: Need to query production database to identify all distinct case lifecycle states before designing billing migration. Research cannot determine this without database access.
+- **Historical data availability**: Need to verify what historical time/activity data exists in current system and how far back it goes. Critical for Phase 4 migration planning.
+- **LSC report format specifics**: Research identified LSC reporting requirements at high level, but exact report format, outcome codes, and data mappings need deeper investigation during Phase 6 planning.
 
-**Gaps requiring technical validation:**
-- **Background upload reliability:** Test react-native-background-upload with iOS 26.1 PhotoKit extension under adverse conditions (app killed, network dropout)
-- **PostGIS performance at scale:** Benchmark nearest-neighbor queries with 10K+ attorneys
-- **AI classification accuracy:** Evaluate Claude accuracy on sample incident videos before committing to RAG architecture
-- **Real-time matching latency:** Load test matching service at 10x expected volume (500 cases/hour for protest scenario)
+**During implementation (Admin & Billing):**
+- **Privilege protection validation**: Work with legal counsel to confirm privilege-blind admin role design meets professional responsibility requirements for organization's jurisdiction.
+- **Grant funder requirements**: As specific grant funders are onboarded, research their report formats and due dates. Template approach allows adding funder-specific templates as needed.
+
+**Original platform gaps (from 2026-02-02 research):**
+- Privilege attachment timing legal validation
+- Multi-jurisdiction privilege rules
+- Background upload reliability testing (iOS 26.1 PhotoKit)
+- PostGIS performance benchmarking at scale
+- AI classification accuracy evaluation
 
 ## Sources
 
-### Primary (HIGH confidence)
-- React Native 0.83 Release Notes (official) - mobile framework versions
-- Next.js 16.1 Blog (nextjs.org) - web framework versions
-- Supabase Documentation (supabase.com) - backend platform features
-- Anthropic Claude API Documentation - AI capabilities, pricing
-- PostgreSQL 16 Documentation - database features, RLS
-- Cloudflare Stream Documentation - video platform features
+### Admin Panel & Billing Research (2026-02-11)
+**Primary (HIGH confidence):**
+- [Refine GitHub Repository](https://github.com/refinedev/refine) - Version 6.0.0 verified, Supabase integration confirmed
+- [Supabase + Refine Tutorial](https://supabase.com/docs/guides/getting-started/tutorials/with-refine) - Official integration guide
+- [Stripe npm package](https://www.npmjs.com/package/stripe) - Version 20.3.1, API 2026-01-28 verified
+- [PDFKit npm package](https://www.npmjs.com/package/pdfkit) - Version 0.15.x verified
+- [LSC Reporting Requirements](https://www.lsc.gov/i-am-grantee/grantee-guidance/lsc-reporting-requirements) - Official LSC requirements
+- [Supabase Row Level Security Complete Guide](https://designrevision.com/blog/supabase-row-level-security) - RLS patterns
+- [Best practice considerations for preserving attorney-client privilege | IAPP](https://iapp.org/news/a/best-practice-considerations-for-preserving-attorney-client-privilege) - Legal ethics requirements
+- [What Is an Audit Log for Compliance? | Kiteworks](https://www.kiteworks.com/regulatory-compliance/audit-log/) - Compliance requirements
 
-### Secondary (MEDIUM confidence)
-- TurnSignl (turnsignl.com) - live attorney during traffic stop (competitor feature validation)
-- Mobile Justice ACLU (aclu.org) - safety app feature patterns
-- Chain of custody ISO/IEC 27037:2012 - evidence preservation standards
-- Bloomberg Law AI privilege analysis - attorney-client privilege technology risks
-- Mobley v. Workday case - AI bias legal precedent
+**Secondary (MEDIUM confidence):**
+- [LegalServer Features](https://www.legalserver.org/features/) - Leading legal aid platform, table stakes features
+- [Orb Billing System Architecture](https://www.withorb.com/blog/billing-architecture) - Usage metering patterns
+- [Next.js SaaS Dashboard Best Practices](https://www.ksolves.com/blog/next-js/best-practices-for-saas-dashboards)
+- [Role-Based Access Control Best Practices for 2026](https://www.techprescient.com/blogs/role-based-access-control-best-practices/)
 
-### Tertiary (LOW confidence, needs validation)
-- Background upload iOS 26.1 PhotoKit extension - implementation details sparse
-- Multi-state attorney licensing developments - rapidly evolving landscape
-- RAG for legal AI accuracy benchmarks - limited published data for civil rights domain
+### Original Platform Research (2026-02-02)
+**Primary (HIGH confidence):**
+- React Native 0.83 Release Notes - mobile framework versions
+- Next.js 16.1 Blog - web framework versions
+- Supabase Documentation - backend platform features
+- Anthropic Claude API Documentation - AI capabilities
+- Cloudflare Stream Documentation - video platform
+
+**Secondary (MEDIUM confidence):**
+- TurnSignl - competitor feature validation
+- Mobile Justice ACLU - safety app patterns
+- Chain of custody ISO/IEC 27037:2012 - evidence standards
+- Bloomberg Law AI privilege analysis - technology risks
+- Mobley v. Workday case - AI bias precedent
 
 ---
-*Research completed: 2026-02-02*
+*Research completed: 2026-02-11 (admin/billing), 2026-02-02 (original platform)*
 *Synthesized by: GSD Research Synthesizer Agent*
 *Ready for roadmap: yes*

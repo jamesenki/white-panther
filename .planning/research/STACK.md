@@ -231,6 +231,412 @@ This stack prioritizes attorney-client privilege protection, real-time video cap
 
 ---
 
+## MILESTONE ADDITIONS: Admin Panel & Billing System
+
+**Context:** These additions build on existing validated stack (Next.js 15, Supabase, Stripe foundation).
+
+### Admin Panel Framework
+
+| Technology | Version | Purpose | Why Recommended |
+|------------|---------|---------|-----------------|
+| **Refine** | 6.0.0 (@refinedev/core) | Admin UI framework | Headless architecture integrates natively with existing Supabase backend. Provides CRUD scaffolding, real-time updates, and auth flows without locking into specific UI library. Open-source alternative to React Admin's paid Enterprise features (RBAC, audit logs). [Source](https://github.com/refinedev/refine) |
+| **@refinedev/supabase** | 6.0.0 | Refine + Supabase adapter | Official data provider bridges Refine to existing Supabase client. Includes auth integration, real-time subscriptions. [Source](https://supabase.com/docs/guides/getting-started/tutorials/with-refine) |
+| **TanStack Table** | v8 | Data grid engine | Industry standard for sortable, filterable tables with server-side pagination. Powers admin user lists, attorney verification queues, evidence reviews. Used by shadcn/ui data table component. [Source](https://ui.shadcn.com/docs/components/radix/data-table) |
+
+**Why Refine over React Admin:**
+- React Admin requires paid Enterprise ($25/developer/month) for RBAC, audit logs, calendar features
+- Refine provides these features open-source (MIT license)
+- Headless design means you control UI (already using shadcn/ui)
+- Better TypeScript support, Next.js App Router integration
+
+**Why Refine over AdminJS:**
+- AdminJS designed for Express/Fastify backends, not Next.js App Router
+- Auto-generates UI from database schema (less control over UX)
+- Refine lets you build custom admin flows (attorney verification workflow)
+
+**Confidence:** HIGH - Refine 6.0.0 released January 2026, official Supabase integration verified.
+
+### Admin UI Components
+
+| Library | Version | Purpose | When to Use |
+|---------|---------|---------|-------------|
+| **shadcn/ui data table** | Latest | Pre-built data tables | Attorney verification queue, user management list, time tracking entries. Built on TanStack Table with filters, sorting, pagination. [Source](https://www.shadcnblocks.com/admin-dashboard) |
+| **React Hook Form** | 7.x | Form management | Attorney verification decision forms, user management actions, time entry forms. Minimal re-renders via uncontrolled components. |
+| **@hookform/resolvers** | 3.x | Form validation bridge | Connects React Hook Form to Zod schemas for type-safe validation. |
+| **Recharts** | 2.x | Analytics charts | Billing dashboards (revenue over time, hours billed), grant reporting charts (users served, cases resolved). React-native syntax, smaller bundle than Chart.js. [Source](https://blog.logrocket.com/best-react-chart-libraries-2025/) |
+| **nuqs** | Latest | URL state management | Manages table filters, search params, pagination state in Next.js App Router. Server-side URL state for shareable filtered views. |
+
+**Why Recharts over Chart.js:**
+- Recharts uses declarative React components (matches existing patterns)
+- Chart.js requires imperative API, wrapper library (react-chartjs-2)
+- Recharts smaller bundle for common charts (line, bar, pie sufficient for billing analytics)
+- Used by shadcn/ui dashboard examples
+
+**Confidence:** HIGH - All libraries currently used in shadcn/ui admin templates, production-proven.
+
+### Billing System Additions
+
+| Technology | Version | Purpose | Why Recommended |
+|------------|---------|---------|-----------------|
+| **Stripe Node SDK** | 20.3.1 | Server-side billing | Existing Stripe foundation. Current API version: 2026-01-28. Server Actions integration for subscription management. [Source](https://www.npmjs.com/package/stripe) |
+| **@stripe/stripe-js** | Latest | Client-side Elements | Existing dependency. Payment method collection, customer portal iframe. |
+| **PDFKit** | 0.15.x | Invoice PDF generation | Lightweight Node.js PDF generation for grant-compliant invoices. No Puppeteer overhead (no headless browser). Programmatic control for structured invoice layouts. [Source](https://www.npmjs.com/package/pdfkit) |
+| **date-fns** | 3.x | Date manipulation | Billing period calculations, invoice dates, subscription renewal dates, time tracking timestamps. Smaller than Moment.js, tree-shakeable, timezone-aware. |
+
+**Why PDFKit over Puppeteer + HTML:**
+- Puppeteer requires headless browser (200MB+ Chromium binary, slower cold starts)
+- Grant invoices need structured data tables, not pixel-perfect web rendering
+- PDFKit is programmatic (direct drawing API), faster for invoices
+- 500KB library vs 200MB+ for Puppeteer
+
+**Why NOT EasyInvoice:**
+- Free tier limited to 25 invoices per 15 days
+- Not suitable for production (paid tier required)
+- PDFKit unlimited, open-source
+
+**Confidence:** HIGH - Stripe SDK version verified from npm registry, PDFKit standard for invoice generation.
+
+### Security & Access Control
+
+| Technology | Purpose | Implementation |
+|------------|---------|----------------|
+| **Supabase RLS for admin roles** | Row-level security | Add `user_roles` table with `admin` role. RLS policies check `EXISTS (SELECT 1 FROM user_roles WHERE user_id = auth.uid() AND role = 'admin')`. [Source](https://supabase.com/docs/guides/database/postgres/row-level-security) |
+| **Service key for admin operations** | Bypass RLS for admin tasks | Use `SUPABASE_SERVICE_ROLE_KEY` for user deletion, direct DB writes. Never expose to client. |
+| **@upstash/ratelimit** | API rate limiting | Edge-compatible rate limiter for admin endpoints, billing webhooks. Uses Redis (Upstash) for distributed limiting across serverless. [Source](https://upstash.com/blog/edge-rate-limiting) |
+
+**Admin RLS Pattern:**
+```sql
+-- User roles table
+CREATE TABLE user_roles (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('admin', 'attorney', 'user')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Admin-only policy
+CREATE POLICY "Admins can see all users"
+ON profiles FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM user_roles
+    WHERE user_roles.user_id = auth.uid()
+    AND user_roles.role = 'admin'
+  )
+);
+```
+
+**Why @upstash/ratelimit over in-memory:**
+- In-memory rate limiting resets on serverless cold starts (ineffective)
+- Vercel/Next.js Edge Functions are distributed (need shared state)
+- Upstash Redis provides global rate limit state
+
+**Confidence:** HIGH - Supabase RLS admin patterns well-documented, Upstash tested for Edge runtime.
+
+---
+
+## Installation (Admin Panel & Billing Additions)
+
+```bash
+# Admin Panel
+npm install @refinedev/core @refinedev/supabase @refinedev/react-router-v6
+npm install @tanstack/react-table nuqs
+
+# Forms & Validation (if not already installed)
+npm install react-hook-form @hookform/resolvers zod
+
+# Charts
+npm install recharts
+
+# Billing
+npm install stripe @stripe/stripe-js  # Already installed, verify versions
+npm install pdfkit date-fns
+
+# Security
+npm install @upstash/ratelimit @upstash/redis
+
+# Dev dependencies
+npm install -D @types/pdfkit
+```
+
+**Integration with existing Next.js project:**
+- Refine wraps existing Supabase client (no new backend setup)
+- shadcn/ui data tables use existing Tailwind config
+- Stripe integration extends existing payment setup
+- PDFKit runs server-side only (API routes for invoice generation)
+
+---
+
+## Integration Points
+
+### Admin Panel + Existing Stack
+
+| Existing Component | Integration Point | Notes |
+|--------------------|-------------------|-------|
+| **Supabase Auth** | Refine `authProvider` | Uses existing `supabase.auth` methods. No changes to auth flow. |
+| **Supabase Database** | `@refinedev/supabase` data provider | Wraps existing Supabase client. CRUD operations via RLS policies. |
+| **Next.js App Router** | Refine routing | Use `@refinedev/react-router-v6` or custom routing integration. Admin panel at `/admin/*` routes. |
+| **shadcn/ui** | Admin UI components | Refine headless, shadcn/ui provides visual layer. Data tables, forms, charts. |
+
+### Billing + Existing Stack
+
+| Existing Component | Integration Point | Notes |
+|--------------------|-------------------|-------|
+| **Stripe** | Extend subscription model | Add time tracking usage meter, attorney billing tier. Webhook handler in `/app/api/webhooks/stripe/route.ts`. |
+| **Supabase Database** | New billing tables | `time_entries`, `invoices`, `subscriptions` tables. Store `stripe_customer_id` in existing `profiles` table. |
+| **Supabase RLS** | Billing data access | Attorneys see only their time entries. Admins see all billing data. Users see own invoices. |
+| **Next.js API Routes** | PDF generation | `/app/api/invoices/[id]/pdf/route.ts` - generates invoice PDF with PDFKit. Server-side only. |
+
+### Stripe Webhook Pattern
+
+```typescript
+// /app/api/webhooks/stripe/route.ts
+import Stripe from 'stripe';
+import { headers } from 'next/headers';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
+
+export async function POST(req: Request) {
+  const body = await req.text();
+  const signature = headers().get('stripe-signature')!;
+
+  const event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+
+  switch (event.type) {
+    case 'invoice.paid':
+      // Update subscription status in Supabase
+      break;
+    case 'subscription.created':
+      // Create subscription record
+      break;
+  }
+
+  return new Response('OK', { status: 200 });
+}
+```
+
+**Security:** Always verify webhook signature to prevent replay attacks.
+
+---
+
+## What NOT to Use
+
+| Avoid | Why | Use Instead |
+|-------|-----|-------------|
+| **Chargebee** | Adds 0.4% revenue fee on top of Stripe. Complexity overkill for single subscription tier with time tracking. Multi-gateway support (20+ payment providers) not needed. | Stripe Billing directly |
+| **AdminJS** | Designed for Express/Node backends, not Next.js App Router. Auto-generates UI from DB schema (less control). | Refine (headless, Next.js-first) |
+| **Victory Charts** | Cross-platform (React + React Native). Heavier bundle. White Panther admin panel is web-only. | Recharts (web-optimized) |
+| **Puppeteer for invoices** | 200MB+ Chromium binary. Slow cold starts on serverless. Overkill for structured invoice PDFs. | PDFKit (programmatic PDF) |
+| **EasyInvoice** | Free tier: 25 invoices/15 days. Not production-ready. | PDFKit (unlimited, open-source) |
+| **In-memory rate limiting** | Resets on serverless cold starts. Ineffective on distributed Edge Functions. | @upstash/ratelimit (Redis-backed) |
+
+---
+
+## Stack Patterns by Feature
+
+### Attorney Verification Queue
+
+**Tech stack:**
+- **Refine CRUD:** List view with filters (pending, approved, rejected)
+- **shadcn/ui data table:** Sortable queue with status badges
+- **React Hook Form + Zod:** Verification decision form (approve/reject with notes)
+- **Supabase RLS:** Admin-only access to attorney applications table
+
+**Flow:**
+1. Admin views `/admin/attorneys/verify` (Refine list view)
+2. Table fetches via Supabase data provider (RLS enforces admin role)
+3. Click "Review" opens modal with attorney details
+4. Form submission creates RLS-protected audit log entry
+
+### User Management
+
+**Tech stack:**
+- **Refine CRUD:** User list, search, ban/unban actions
+- **shadcn/ui data table:** User list with tier badges, status indicators
+- **Service key:** For user deletion (bypasses RLS)
+- **Supabase RLS:** Admin role check in policies
+
+**Flow:**
+1. Admin views `/admin/users` (data table with search)
+2. Server-side filtering via TanStack Table + Supabase query
+3. Ban action updates `users.status` via service key
+4. Deletion uses service key to bypass RLS (hard delete)
+
+### Subscription Billing
+
+**Tech stack:**
+- **Stripe Checkout:** Subscription signup flow
+- **Stripe Customer Portal:** Embedded iframe for self-service (update payment, cancel)
+- **Webhooks:** Handle `subscription.created`, `invoice.paid`, `subscription.updated`
+- **Supabase:** Store subscription status in `profiles.subscription_status`
+
+**Flow:**
+1. User clicks "Upgrade to Premium" → Stripe Checkout session
+2. Webhook `subscription.created` → Update Supabase `profiles` table
+3. User portal at `/account/billing` → Stripe Customer Portal iframe
+4. Webhook `subscription.updated` → Sync cancellation to Supabase
+
+### Time Tracking & Invoicing
+
+**Tech stack:**
+- **React Hook Form:** Time entry forms for attorneys (case, hours, notes)
+- **Supabase:** `time_entries` table with `attorney_id`, `case_id`, `hours`, `hourly_rate`
+- **PDFKit:** Generate invoice PDF with line items (time entries grouped by case)
+- **Recharts:** Billing analytics (hours billed by attorney, revenue by month)
+
+**Flow:**
+1. Attorney submits time entry form → Insert into `time_entries` table (RLS enforces attorney_id = auth.uid())
+2. Admin views `/admin/billing/invoices` → Table of generated invoices
+3. Click "Generate Invoice" → API route `/api/invoices/create` → PDFKit generates PDF → Store in Supabase Storage
+4. Dashboard at `/admin/billing` → Recharts charts from aggregated time_entries
+
+### Grant Reporting
+
+**Tech stack:**
+- **Supabase queries:** Aggregate data (users served, cases resolved, outcomes)
+- **Recharts:** Charts for grant applications (demographics, case types, resolution times)
+- **PDFKit:** Generate grant-compliant report PDFs with charts embedded
+
+**Flow:**
+1. Admin views `/admin/reports/grants`
+2. Select date range, filters
+3. Supabase query aggregates incidents, matches, outcomes
+4. Recharts renders visualizations
+5. "Export PDF" → API route generates PDF with embedded charts (PDFKit + canvas rendering)
+
+---
+
+## Database Schema Additions (Admin & Billing)
+
+```sql
+-- User roles for admin access
+CREATE TABLE user_roles (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('admin', 'attorney', 'user')),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(user_id, role)
+);
+
+-- Time tracking for attorney billing
+CREATE TABLE time_entries (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  attorney_id UUID REFERENCES attorneys(id) NOT NULL,
+  incident_id UUID REFERENCES incidents(id),
+  hours DECIMAL(5,2) NOT NULL CHECK (hours > 0),
+  hourly_rate DECIMAL(10,2) NOT NULL,
+  description TEXT,
+  entry_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- RLS: Attorneys see only their time entries
+ALTER TABLE time_entries ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Attorneys see own time entries"
+  ON time_entries FOR SELECT
+  USING (attorney_id = auth.uid());
+
+-- Admins see all time entries
+CREATE POLICY "Admins see all time entries"
+  ON time_entries FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM user_roles
+      WHERE user_roles.user_id = auth.uid()
+      AND user_roles.role = 'admin'
+    )
+  );
+
+-- Invoices
+CREATE TABLE invoices (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  attorney_id UUID REFERENCES attorneys(id),
+  period_start DATE NOT NULL,
+  period_end DATE NOT NULL,
+  total_amount DECIMAL(10,2) NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('draft', 'sent', 'paid')),
+  pdf_url TEXT, -- Supabase Storage URL
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Subscription tracking (extends existing Stripe data)
+ALTER TABLE profiles ADD COLUMN stripe_customer_id TEXT UNIQUE;
+ALTER TABLE profiles ADD COLUMN subscription_status TEXT DEFAULT 'inactive';
+ALTER TABLE profiles ADD COLUMN subscription_tier TEXT;
+```
+
+---
+
+## Environment Variables (Additions)
+
+**.env.local (existing + additions)**
+```bash
+# Existing variables (Supabase, Stripe, etc.)
+# ...
+
+# Admin Panel
+NEXT_PUBLIC_REFINE_ADMIN_PATH=/admin
+
+# Rate Limiting
+UPSTASH_REDIS_REST_URL=https://xxx.upstash.io
+UPSTASH_REDIS_REST_TOKEN=xxx
+
+# PDF Generation
+# (PDFKit has no API keys, runs server-side)
+```
+
+---
+
+## Alternatives Considered
+
+| Recommended | Alternative | When to Use Alternative |
+|-------------|-------------|-------------------------|
+| **Refine** | React Admin | If you prefer component-first API over hooks-first. React Admin more opinionated (faster for simple CRUD, less flexible for custom workflows). Enterprise tier required for RBAC ($25/dev/month). |
+| **Stripe direct** | Chargebee | If you need multi-gateway support (20+ payment providers) or extremely complex dunning workflows. White Panther uses single payment flow, doesn't justify 0.4% revenue fee. |
+| **PDFKit** | Puppeteer + HTML/CSS | If you need pixel-perfect replica of web UI in PDF. Grant invoices need structured data tables, not web rendering. PDFKit faster (no headless browser) and lighter. |
+| **Recharts** | Chart.js (via react-chartjs-2) | If you need maximum chart types (Chart.js has more built-in options). Recharts covers billing analytics (line, bar, pie) with better React integration. |
+| **@upstash/ratelimit** | express-rate-limit | If you're using Express server (not Next.js Edge). Upstash designed for serverless/edge environments. |
+
+---
+
+## Version Compatibility (Additions)
+
+| Package | Compatible With | Notes |
+|---------|-----------------|-------|
+| Refine 6.0.0 | React 18+, Next.js 14-15 | Use `@refinedev/react-router-v6` for App Router |
+| Stripe 20.3.1 | Node 18+ | API version pinned to 2026-01-28 |
+| TanStack Table v8 | React 18+ | shadcn/ui data tables use v8 |
+| React Hook Form 7.x | React 16.8+ | Works with Next.js 15 (already in use) |
+| PDFKit 0.15.x | Node 16+ | Server-side only (not browser-compatible) |
+| @upstash/ratelimit | Edge runtime | Tested on Vercel Edge, Cloudflare Workers |
+
+---
+
+## Cost Projections (Admin & Billing Additions)
+
+**MVP additions (100 admins using panel, 500 invoices/month):**
+
+| Service | Cost/Month | Notes |
+|---------|-----------|-------|
+| Upstash Redis | $0-10 | Free tier: 10K commands/day. Paid: $0.2/100K commands. |
+| Supabase Storage (PDFs) | ~$5 | 500 invoices × 100KB = 50MB. $0.021/GB. |
+| Increased Supabase compute | +$10 | Admin queries add load. |
+| **Total additions** | **~$15-25/month** | Minimal cost increase. |
+
+**Scale (1000 admins, 10K invoices/month):**
+
+| Service | Cost/Month | Notes |
+|---------|-----------|-------|
+| Upstash Redis | ~$50 | Higher rate limit traffic. |
+| Supabase Storage | ~$50 | 10K invoices × 100KB = 1GB. |
+| Increased Supabase compute | +$100 | More admin panel traffic. |
+| **Total additions** | **~$200/month** | Still minimal vs video bandwidth costs. |
+
+**Key insight:** Admin panel and billing add negligible cost compared to existing video streaming infrastructure.
+
+---
+
 ## Infrastructure & Deployment
 
 ### Hosting Platform
@@ -272,7 +678,7 @@ This stack prioritizes attorney-client privilege protection, real-time video cap
 ## Monitoring & Observability
 
 | Technology | Purpose | Rationale |
-|------------|---------|---------|-----------|
+|------------|---------|-----------|-----------|
 | **Sentry** | Error tracking | Application-level error tracking. Real-time error aggregation, performance monitoring. Better than DataDog for error-specific needs. [Source](https://betterstack.com/community/comparisons/datadog-vs-sentry/) |
 | **DataDog** (optional) | Full-stack observability | Use if need infrastructure monitoring (server metrics, logs, traces). LLM Observability for AI monitoring. More expensive, overkill for MVP. [Source](https://www.datadoghq.com/product/llm-observability/) |
 | **Vercel Analytics** (if using Vercel) | Web analytics | Built-in, privacy-friendly. Core Web Vitals, page views. |
@@ -288,7 +694,7 @@ This stack prioritizes attorney-client privilege protection, real-time video cap
 ## Developer Tools
 
 | Technology | Purpose | Rationale |
-|------------|---------|---------|-----------|
+|------------|---------|-----------|-----------|
 | **ESLint** | Linting | TypeScript code quality. Catch errors before runtime. |
 | **Prettier** | Code formatting | Consistent formatting. No arguments over style. |
 | **Husky** | Git hooks | Pre-commit hooks (lint, format, type-check). Prevent bad code from reaching repo. |
@@ -322,261 +728,6 @@ This stack prioritizes attorney-client privilege protection, real-time video cap
 | **react-hook-form** | Form management | Attorney profile forms, incident reports. Better performance than Formik. |
 
 **Confidence:** HIGH - All libraries production-proven, stable APIs.
-
----
-
-## Alternatives Considered
-
-| Category | Recommended | Alternative | Why Not |
-|----------|-------------|-------------|---------|
-| **Mobile Framework** | React Native | Flutter | Flutter has better raw performance, but React Native's native module integration better for video recording, background tasks. JavaScript ecosystem advantage (shared code with web). |
-| **Backend** | Supabase (Postgres) | Firebase (NoSQL) | Legal data requires ACID transactions, not eventual consistency. RLS for privilege boundaries. Supabase open-source (self-host option). |
-| **API** | tRPC | GraphQL | GraphQL has over-fetching prevention, but tRPC simpler for TypeScript stacks. Less overhead, better DX. GraphQL better for public APIs. |
-| **Video** | Cloudflare Stream | AWS Kinesis + S3 + CloudFront | AWS more powerful but complex (multi-service orchestration). Cloudflare simpler, flat pricing. Choose AWS if need HIPAA compliance. |
-| **LLM** | Anthropic Claude | OpenAI GPT-4 | Both production-ready. Claude's reasoning strength better for legal analysis. Implement multi-provider fallback for redundancy. |
-| **Hosting** | AWS | Vercel | Vercel simpler for Next.js, but bandwidth costs 43% higher ($0.15/GB vs $0.085/GB). Video platform needs AWS economics. Use Vercel for marketing site only. |
-| **Notifications** | OneSignal | Firebase Cloud Messaging | OneSignal better targeting/segmentation (critical for attorney SLAs). Works in China (FCM blocked). Better analytics. Use FCM if already using Firebase. |
-| **Monitoring** | Sentry | DataDog | Sentry focused on errors (better for MVP). DataDog full-stack observability (enterprise scale, higher cost). Start with Sentry. |
-
----
-
-## Installation
-
-### Mobile (React Native + Expo)
-
-```bash
-# Initialize Expo project
-npx create-expo-app white-panther-mobile --template
-cd white-panther-mobile
-
-# Core dependencies
-npx expo install expo-av expo-camera expo-background-fetch
-npm install @react-navigation/native @react-navigation/stack
-npm install react-native-maps react-native-permissions
-npm install @react-native-async-storage/async-storage
-npm install react-native-config
-
-# Background upload
-npm install react-native-background-upload
-
-# Push notifications
-npm install onesignal-expo-plugin
-
-# Dev dependencies
-npm install -D @types/react @types/react-native
-npm install -D eslint prettier
-```
-
-### Web (Next.js)
-
-```bash
-# Initialize Next.js project
-npx create-next-app@latest white-panther-web --typescript --tailwind --app
-cd white-panther-web
-
-# Core dependencies
-npm install @supabase/supabase-js @supabase/auth-helpers-nextjs
-npm install @trpc/server @trpc/client @trpc/react-query @trpc/next
-npm install @tanstack/react-query zustand
-npm install zod react-hook-form @hookform/resolvers
-npm install date-fns
-npm install mapbox-gl @types/mapbox-gl
-
-# UI components
-npx shadcn-ui@latest init
-
-# AI
-npm install ai @anthropic-ai/sdk
-
-# Payments
-npm install stripe @stripe/stripe-js
-
-# Dev dependencies
-npm install -D eslint prettier husky
-```
-
-### Backend (Supabase)
-
-```bash
-# Initialize Supabase project (local development)
-npx supabase init
-npx supabase start
-
-# Database migrations will go in supabase/migrations/
-# RLS policies will be defined in SQL migration files
-```
-
----
-
-## Database Schema (Preliminary)
-
-### Core Tables
-
-```sql
--- Users (Standard/Premium tier)
-CREATE TABLE users (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT UNIQUE NOT NULL,
-  tier TEXT NOT NULL CHECK (tier IN ('standard', 'premium')),
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Attorneys (by tier, jurisdiction, specialization)
-CREATE TABLE attorneys (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT UNIQUE NOT NULL,
-  tier TEXT NOT NULL CHECK (tier IN ('live', 'priority', 'standard')),
-  jurisdiction TEXT[], -- array of jurisdictions
-  specializations TEXT[], -- array of specializations
-  location GEOGRAPHY(POINT, 4326), -- PostGIS for proximity
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Incidents (attorney-client privileged)
-CREATE TABLE incidents (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES users(id) NOT NULL,
-  attorney_id UUID REFERENCES attorneys(id),
-  video_url TEXT NOT NULL, -- Cloudflare Stream URL
-  location GEOGRAPHY(POINT, 4326), -- PostGIS
-  classification TEXT, -- AI-generated
-  summary TEXT, -- AI-generated
-  status TEXT NOT NULL CHECK (status IN ('uploaded', 'matched', 'reviewed')),
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Attorney-Client Matching (real-time proximity + tier + specialization)
-CREATE TABLE matches (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  incident_id UUID REFERENCES incidents(id) NOT NULL,
-  attorney_id UUID REFERENCES attorneys(id) NOT NULL,
-  distance_meters FLOAT, -- calculated via PostGIS
-  matched_at TIMESTAMPTZ DEFAULT NOW()
-);
-```
-
-### RLS Policies (Attorney-Client Privilege)
-
-```sql
--- Users see only their own incidents
-ALTER TABLE incidents ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Users see own incidents"
-  ON incidents FOR SELECT
-  USING (auth.uid() = user_id);
-
--- Attorneys see only matched incidents
-CREATE POLICY "Attorneys see matched incidents"
-  ON incidents FOR SELECT
-  USING (
-    attorney_id = auth.uid()
-    OR EXISTS (
-      SELECT 1 FROM matches
-      WHERE matches.incident_id = incidents.id
-      AND matches.attorney_id = auth.uid()
-    )
-  );
-```
-
----
-
-## Configuration Management
-
-### Environment Variables
-
-**.env.local (Next.js)**
-```bash
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJxxx
-SUPABASE_SERVICE_ROLE_KEY=eyJxxx
-
-# Anthropic Claude
-ANTHROPIC_API_KEY=sk-ant-xxx
-
-# Cloudflare Stream
-CLOUDFLARE_STREAM_ACCOUNT_ID=xxx
-CLOUDFLARE_STREAM_API_TOKEN=xxx
-
-# Stripe
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_xxx
-STRIPE_SECRET_KEY=sk_test_xxx
-STRIPE_WEBHOOK_SECRET=whsec_xxx
-
-# AWS (if using)
-AWS_ACCESS_KEY_ID=xxx
-AWS_SECRET_ACCESS_KEY=xxx
-AWS_REGION=us-east-1
-
-# OneSignal
-NEXT_PUBLIC_ONESIGNAL_APP_ID=xxx
-ONESIGNAL_API_KEY=xxx
-```
-
-**app.json (Expo)**
-```json
-{
-  "expo": {
-    "extra": {
-      "supabaseUrl": "https://xxx.supabase.co",
-      "supabaseAnonKey": "eyJxxx",
-      "oneSignalAppId": "xxx"
-    }
-  }
-}
-```
-
-**Security Notes:**
-- NEVER commit secrets to git
-- Use AWS Secrets Manager or Vercel Environment Variables for production
-- Rotate API keys quarterly
-- Use different keys for dev/staging/prod
-
----
-
-## Version Summary
-
-| Technology | Current Version | Confidence | Verified Source |
-|------------|----------------|------------|-----------------|
-| React Native | 0.83+ | HIGH | [React Native 0.83](https://www.lucentinnovation.com/resources/it-insights/react-native-0-83) |
-| React | 19.2+ | HIGH | [React Native Wrapped 2025](https://www.callstack.com/blog/react-native-wrapped-2025-a-month-by-month-recap-of-the-year) |
-| Next.js | 16.1+ | HIGH | [Next.js 16.1](https://nextjs.org/blog/next-16-1) |
-| TypeScript | 5.9+ | HIGH | [TypeScript 5.9](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-9.html) |
-| PostgreSQL | 16+ | HIGH | Industry standard |
-| Supabase | Latest | HIGH | [Supabase Review 2026](https://hackceleration.com/supabase-review/) |
-| Anthropic Claude | Opus 4.5 / Sonnet 4.5 | HIGH | [Anthropic Review 2026](https://hackceleration.com/anthropic-review/) |
-
----
-
-## Cost Projections (Rough Estimates)
-
-### MVP (100 users, 10 attorneys, 1000 incidents/month)
-
-| Service | Cost/Month | Notes |
-|---------|-----------|-------|
-| Supabase Pro | $25 | 8GB database, 50GB bandwidth |
-| Cloudflare Stream | ~$50 | 5000 min stored, 5000 min delivered |
-| Anthropic Claude API | ~$100 | Sonnet 4.5 for most tasks, Haiku for classification |
-| OneSignal | $0 | Free tier (unlimited mobile push) |
-| Stripe | 2.9% + $0.30 | Per transaction |
-| AWS/Vercel | ~$100 | Next.js hosting, bandwidth |
-| Sentry | $0 | Free tier (5K events/month) |
-| **Total** | **~$275/month** | Excludes transaction fees |
-
-### Scale (10K users, 500 attorneys, 100K incidents/month)
-
-| Service | Cost/Month | Notes |
-|---------|-----------|-------|
-| Supabase Team | $599 | 250GB database, 250GB bandwidth |
-| Cloudflare Stream | ~$5000 | 500K min stored, 500K min delivered |
-| Anthropic Claude API | ~$2000 | Higher usage, batch API discounts |
-| OneSignal | $0 | Still free tier |
-| Stripe | 2.9% + $0.30 | Per transaction |
-| AWS | ~$2000 | CloudFront bandwidth (23TB @ $0.085/GB = $2000) |
-| Sentry | $26 | Team tier (50K events/month) |
-| **Total** | **~$9625/month** | Excludes transaction fees |
-
-**Bandwidth is the killer:** Video streaming at scale requires CDN optimization. Consider tiered video quality (lower quality for initial upload, higher quality for attorney review).
 
 ---
 
@@ -619,6 +770,23 @@ ONESIGNAL_API_KEY=xxx
 
 ## Sources
 
+### Admin Panel & Billing Research (2026-02-11)
+- [Refine GitHub Repository](https://github.com/refinedev/refine) - Current version 6.0.0, Supabase integration
+- [Refine vs React Admin Comparison](https://refine.dev/blog/react-admin-vs-refine/) - Feature comparison, RBAC differences
+- [Supabase + Refine Tutorial](https://supabase.com/docs/guides/getting-started/tutorials/with-refine) - Official integration guide
+- [shadcn/ui Data Table](https://ui.shadcn.com/docs/components/radix/data-table) - TanStack Table integration
+- [shadcn/ui Admin Dashboard Templates](https://www.shadcnblocks.com/admin-dashboard) - 2026 production templates
+- [Stripe npm package](https://www.npmjs.com/package/stripe) - Version 20.3.1, API 2026-01-28
+- [Stripe + Next.js 15 Complete Guide](https://www.pedroalonso.net/blog/stripe-nextjs-complete-guide-2025/) - 2025/2026 best practices
+- [Next.js Subscription Payments Template](https://github.com/vercel/nextjs-subscription-payments) - Vercel official template
+- [Chargebee vs Stripe 2026](https://blog.alguna.com/chargebee-vs-stripe/) - Cost comparison, feature analysis
+- [PDFKit npm package](https://www.npmjs.com/package/pdfkit) - Invoice generation library
+- [PDF Generation in Node.js 2026](https://oneuptime.com/blog/post/2026-01-22-nodejs-pdf-generation/view) - Puppeteer vs PDFKit comparison
+- [Recharts vs Chart.js 2025](https://blog.logrocket.com/best-react-chart-libraries-2025/) - React charting libraries comparison
+- [Supabase Row Level Security Guide](https://supabase.com/docs/guides/database/postgres/row-level-security) - Admin role patterns, RLS examples
+- [Upstash Edge Rate Limiting](https://upstash.com/blog/edge-rate-limiting) - Next.js Edge middleware implementation
+- [React Hook Form + Zod 2026](https://www.contentful.com/blog/react-hook-form-validation-zod/) - Type-safe forms guide
+
 ### Framework Comparisons
 - [Flutter vs React Native 2026](https://www.simplilearn.com/tutorials/reactjs-tutorial/flutter-vs-react-native)
 - [React Native Background Tasks 2026](https://dev.to/eira-wexford/run-react-native-background-tasks-2026-for-optimal-performance-d26)
@@ -658,7 +826,7 @@ ONESIGNAL_API_KEY=xxx
 
 ---
 
-**Research completed:** 2026-02-02
+**Research completed:** 2026-02-02 (original), 2026-02-11 (admin & billing additions)
 **Researcher:** GSD Project Researcher Agent
 **Confidence:** HIGH (all versions verified, alternatives evaluated)
 **Ready for:** Roadmap creation

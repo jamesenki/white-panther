@@ -1,926 +1,395 @@
-# Domain Pitfalls: Civil Rights Legal Tech Platform
+# Pitfalls Research: Admin Panel and Billing System
 
-**Domain:** Civil rights protection platform with evidence preservation
-**Researched:** 2026-02-02
-**Confidence:** HIGH (verified with multiple authoritative sources)
+**Domain:** Admin Panel and Billing System for Legal Services Platform
+**Researched:** 2026-02-11
+**Confidence:** HIGH
 
 ## Executive Summary
 
-Civil rights legal tech platforms operate at the intersection of vulnerable populations, high-stakes legal proceedings, hostile real-world situations, and strict evidentiary standards. The margin for error is zero. Users recording police encounters cannot afford app crashes. Attorneys facing SLA commitments cannot afford notification failures. Courts reviewing civil rights cases cannot afford compromised evidence chains.
+Adding admin panels and billing systems to existing legal services platforms introduces critical integration risks beyond generic SaaS patterns. White Panther's existing architecture contains attorney-client privileged case evidence that admin features must not compromise. The billing system serves grant reporting (not payment processing) and must handle historical case data predating system deployment.
 
-This document catalogs critical, moderate, and minor pitfalls identified through research of legal tech failures, digital forensics standards, AI bias litigation, and real-world evidence preservation mistakes. Each pitfall includes detection signals, prevention strategies, and phase mapping.
+This research identifies seven critical pitfalls specific to ADDING these features to an existing civil rights platform, with focus on privilege protection, data migration integrity, and compliance requirements.
 
 ---
 
 ## Critical Pitfalls
 
-Mistakes that cause rewrites, legal liability, or complete system failure.
-
-### Pitfall 1: Chain of Custody Failures in Evidence Preservation
+### Pitfall 1: Privilege Breach via Admin Access
 
 **What goes wrong:**
-Digital evidence is ruled inadmissible because metadata was altered, chain of custody documentation is incomplete, or the system allowed unauthorized access to evidence files. In civil rights cases, this can mean the difference between accountability and impunity.
+Admin users gain unauthorized access to attorney-client privileged case evidence, violating confidentiality requirements and potentially waiving privilege protection for cases.
 
 **Why it happens:**
-- Allowing users to handle evidence files directly (saves as PDF, strips metadata)
-- Using non-forensic tools that modify data during processing
-- Failing to create bit-by-bit forensic images with hash verification
-- Inadequate logging of all access and transfers
-- Missing timestamps or incomplete documentation
-- No automated suspension of auto-delete mechanisms
+Teams treat admin panels as "universal access" features without considering that legal platforms contain materials protected by attorney-client privilege. Corporate directors typically have broad access to corporate records, but White Panther's cases contain privileged communications belonging to individual clients, not the organization itself. In-house counsel should use caution with posting privileged communications on internal cloud-based platforms, particularly given the level of access that unintended parties may have to those conversations.
 
-**Consequences:**
-- Evidence ruled inadmissible in court (case lost)
-- Spoliation sanctions, adverse inference instructions, or case dismissal
-- Title 18 criminal penalties for evidence tampering
-- Complete loss of platform credibility
-- Personal liability for attorneys
+**How to avoid:**
+- **Implement privilege-respecting access controls** where admin functions operate on metadata (case status, user activity, system health) but NOT case evidence
+- **Create separate "case reviewer" role** with explicit audit trail when privileged access is required
+- **Default admin role should be "privilege-blind"** - can manage users, view statistics, configure system, but cannot view case contents
+- **Require explicit client consent logging** before any admin views privileged materials
+- **Acceptable Use Policies should carve out** exception for legal advice from attorneys and other confidential communications
 
-**Prevention:**
+**Warning signs:**
+- Admin panel mockups showing case evidence in dashboards
+- Single "admin" role with no privilege separation
+- User stories that say "admin can view any case"
+- Audit logs that don't differentiate between system administration and evidence access
+- No explicit privilege flag in data schema
 
-1. **Implement forensic-grade evidence handling from upload:**
-   - Generate cryptographic hash (SHA-256) immediately upon upload
-   - Store original with write-once semantics (no modifications ever)
-   - Log every access with timestamp, user ID, action, and IP address
-   - Use ISO/IEC 27037:2012 standards for evidence preservation
-
-2. **Preserve all metadata automatically:**
-   - Capture device metadata (EXIF data, GPS coordinates, timestamps)
-   - Record network conditions, upload duration, file size
-   - Document custody transfers with digital signatures
-   - Implement blockchain-based chain of custody tracking (2026 state-of-the-art)
-
-3. **Work only with copies for analysis:**
-   - Master copy preserved immutably
-   - All AI processing, attorney review, and system operations use verified copies
-   - Copy verification via hash comparison before any operation
-
-4. **Automate legal hold processes:**
-   - Suspend all auto-delete mechanisms immediately upon upload
-   - Flag evidence as litigation-relevant with automated preservation notices
-   - Maintain evidence indefinitely unless explicit legal authorization to destroy
-
-**Detection signals:**
-- Hash mismatches between original and stored evidence
-- Missing access logs or custody documentation
-- Metadata changes detected in stored evidence
-- Users reporting ability to edit or delete evidence
-- Failed hash verification during retrieval
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Implement basic hash verification, immutable storage, access logging
-- **Phase 2:** Add blockchain chain of custody, automated legal holds
-- **Phase 3:** Full forensic-grade compliance with ISO/IEC 27037:2012
+**Phase to address:**
+Phase 1 (Admin Foundation) - Must establish privilege-respecting access model before building any admin features.
 
 **Sources:**
-- [Chain of custody in digital forensics](https://online.champlain.edu/blog/chain-custody-digital-forensics)
-- [Digital evidence preservation best practices](https://pmc.ncbi.nlm.nih.gov/articles/PMC10000967/)
-- [Blockchain-based chain of custody (2026)](https://www.sciencedirect.com/science/article/abs/pii/S2214212623001631)
-- [Evidence spoliation consequences](https://www.sfbar.org/blog/spoliation-of-evidence-ethical-and-legal-ramifications/)
+- [Best practice considerations for preserving attorney-client privilege | IAPP](https://iapp.org/news/a/best-practice-considerations-for-preserving-attorney-client-privilege)
+- [Attorney-Client Privilege Issues In Privately Held Businesses](https://natlawreview.com/article/attorney-client-privilege-issues-when-directors-can-access-privileged-corporate)
 
 ---
 
-### Pitfall 2: Attorney-Client Privilege Violations Through Technology
+### Pitfall 2: Retrofit Billing Without Historical Data Strategy
 
 **What goes wrong:**
-Platform architecture inadvertently waives attorney-client privilege by exposing communications to third parties, storing data on systems with inadequate privacy controls, or using public AI services that consume confidential information.
+Billing system launches but cannot generate reports for grant periods that predate the system's deployment. Grant funders require complete historical reporting, forcing manual reconciliation or emergency data backfill that risks integrity. Legal Services Corporation requires reporting on all cases from grant period, not just cases created after billing system launch.
 
 **Why it happens:**
-- Using public AI platforms (ChatGPT, etc.) for incident classification or legal analysis
-- Storing attorney-client communications on company devices with employer access policies
-- Third-party service providers (cloud storage, analytics) with access to privileged communications
-- Forwarding privileged communications to non-attorney staff or systems
-- Inadequate encryption or access controls on privileged data
-- AI learning from privileged conversations (data retention by AI providers)
+Teams focus on "billing going forward" without planning how to populate historical activity data. When grant reporting needs 12 months of case activity but billing system only has 2 months, the system fails its primary use case. Organizations often have multiple sources without a single repository, causing duplicates and conflicts that are the main cause of rejection.
 
-**Consequences:**
-- Complete waiver of attorney-client privilege for affected communications
-- All related communications on same subject potentially discoverable
-- State Bar discipline for attorneys
-- Malpractice liability
-- Loss of protective confidentiality in civil rights cases
-- Opposing counsel gains access to defense strategy
+**How to avoid:**
+- **Design billing schema to support retrospective data import** with `created_at` vs `system_recorded_at` timestamps
+- **Plan data migration phase** that extracts historical case activity from existing database
+- **Validate historical data completeness BEFORE launch**: "Can we generate a full 2025 grant report?"
+- **Build data integrity checks** that flag gaps in historical periods
+- **Implement strong reconciliation models** that combine data integrity, governance, and visibility through automated synchronization
 
-**Prevention:**
+**Warning signs:**
+- Billing schema only has single timestamp field
+- No migration plan documented for pre-existing case data
+- Testing only uses cases created after billing system deployment
+- Grant reporting requirements not mapped to available historical data
+- Data quality issues not addressed before automation
 
-1. **Architect for privilege from ground up:**
-   - Separate data stores for privileged vs. non-privileged data
-   - Explicit privilege flags on all attorney-client communications
-   - Access controls limiting privileged data to attorney + client only
-   - Zero third-party access to privileged data (including admin staff)
-
-2. **Use only enterprise-grade, contractually protected AI:**
-   - NO public AI services for any platform functionality
-   - Enterprise agreements with zero data retention clauses
-   - AI models run on-premises or in isolated tenant environments
-   - Audit trails for all AI processing of privileged data
-
-3. **Implement privilege warnings and controls:**
-   - Clear UI indicators when user is in privileged communication mode
-   - Warnings before any sharing that could waive privilege
-   - Prevent forwarding of privileged communications outside attorney-client relationship
-   - Training for users on privilege preservation
-
-4. **Contractual protections with all vendors:**
-   - Explicit confidentiality provisions in all vendor contracts
-   - Prohibition on data mining, learning, or retention
-   - Vendor certification of compliance with privilege requirements
-
-**Detection signals:**
-- Third-party services with access to communication content
-- AI services with data retention policies
-- Users able to forward privileged communications to non-attorneys
-- Missing encryption on privileged data at rest or in transit
-- Inadequate access controls on privileged data stores
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Separate privilege data stores, enterprise AI only, clear UI indicators
-- **Phase 2:** Automated privilege detection, enhanced warnings
-- **Phase 3:** AI-powered privilege review with on-premises models
+**Phase to address:**
+Phase 1 (Billing Schema Design) - Historical data strategy must be part of initial schema design, not an afterthought.
 
 **Sources:**
-- [AI threats to attorney-client privilege](https://news.bloomberglaw.com/business-and-practice/generative-ai-use-poses-threats-to-attorney-client-privilege)
-- [Technology risks to privilege](https://www.techcontracts.com/2017/04/20/technology-threat-attorney-client-privilege/)
-- [New York State Bar AI privilege warnings](https://nysba.org/new-york-state-bar-association-warns-that-ai-must-not-compromise-attorney-client-privilege/)
+- [Step-by-Step Process to Successfully Implement a New SaaS Billing System](https://ordwaylabs.com/blog/how-to-implement-saas-billing-system/)
+- [Electronic invoicing: the quality of your data, an invisible but crucial pillar of your 2026 compliance](https://www.ellisphere.com/en/facturation-electronique-la-qualite-de-vos-donnees-pilier-invisible-mais-determinant-de-votre-conformite-2026/)
 
 ---
 
-### Pitfall 3: Video Upload Failures in Critical Moments
+### Pitfall 3: Role Sprawl and Overlapping Permissions
 
 **What goes wrong:**
-User records critical evidence (police encounter, immigration raid) but video upload fails, stalls at 0%, or appears to succeed but data is lost. User believes evidence is preserved but discovers failure only when attempting to retrieve it for legal proceedings.
+Team creates many granular roles ("case_viewer", "case_editor", "evidence_uploader", "admin_readonly", "billing_viewer") that overlap in confusing ways. Users end up with multiple roles, making it impossible to understand their actual permissions. Security gaps emerge where combinations grant unintended access. Misconfigurations make up nearly 99% of all cloud security failures.
 
 **Why it happens:**
-- Network connection drops during upload (XHR loses ACKs, server stops accepting data)
-- Low or unstable upstream bandwidth (common in hostile environments)
-- File size exceeds platform limits (silent failures on large files)
-- Incompatible video formats or corrupt data
-- App backgrounded or killed by OS during upload
-- Device battery dies mid-upload
-- Server-side processing failures with no user notification
-- Inadequate retry logic for interrupted uploads
+Teams design roles reactively based on specific requests rather than modeling organizational responsibilities. Each new requirement adds a role instead of refining existing ones. Misconfigured roles create privilege escalation paths where users can grant themselves additional permissions. Overly broad generic roles like "Admin" defeat the purpose of RBAC.
 
-**Consequences:**
-- Critical evidence permanently lost
-- Civil rights violations go undocumented
-- User safety compromised (believed evidence was protected)
-- Complete loss of trust in platform
-- Legal cases fail due to missing evidence
-- Platform liability for evidence loss
-- Reputational destruction
+**How to avoid:**
+- **Start with organization-level roles tied to real jobs**: Attorney, Client, Staff, Billing Admin, System Admin
+- **Use role hierarchies** (System Admin inherits Billing Admin capabilities) rather than overlapping peer roles
+- **Limit total roles to 5-7**; if you need more, you're modeling permissions wrong
+- **Test permission boundaries**: "Can a user with roles X+Y access more than intended?"
+- **Implement periodic access reviews** to detect and correct role accumulation
+- **Avoid catch-all roles** that grant broad permissions
 
-**Prevention:**
+**Warning signs:**
+- More than 10 roles defined in the system
+- Role names that sound like feature flags ("can_export_csv") rather than jobs
+- Users commonly assigned 3+ roles
+- Difficulty explaining what a role combination grants access to
+- No clear ownership of who approves adding roles to users
 
-1. **Implement offline-first architecture with embedded database:**
-   - Record video directly to embedded database (not temporary cache)
-   - Store locally until confirmed upload success
-   - Never delete local copy until server confirms receipt AND hash verification
-   - Survive app backgrounding, device restart, network failures
-
-2. **Robust upload retry with exponential backoff:**
-   - Automatic retry on network failure (no user action required)
-   - Resume uploads from point of interruption (chunked uploads)
-   - Queue uploads for retry when connectivity restored
-   - Persistent upload queue survives app restarts
-
-3. **Real-time upload status with confirmation:**
-   - Show upload progress with percentage and estimated time
-   - Clear visual distinction between "uploading", "uploaded", and "verified"
-   - Server-side hash verification with confirmation to client
-   - Persistent notification until upload verified complete
-
-4. **Format validation and optimization before recording:**
-   - Force MP4 with H.264 encoding (most reliable format per research)
-   - Limit file size (4GB max) and duration (240 min max) to avoid silent failures
-   - Automatic compression if needed to ensure uploadability
-   - Pre-flight network checks with warnings if connectivity insufficient
-
-5. **Background upload protection:**
-   - Request OS permission for background uploads
-   - Use background services that survive app backgrounding
-   - Battery optimization exemptions for upload process
-   - Warnings if device battery critically low during recording
-
-**Detection signals:**
-- Upload stalled at 0% or same percentage for extended period
-- Upload progress bar shows 100% but server has no record
-- Hash mismatch between local and server copy
-- User reports "uploaded" videos missing from account
-- High rate of upload failures in analytics
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Offline-first with embedded DB, chunked uploads with retry, hash verification
-- **Phase 2:** Background upload protection, battery warnings, comprehensive upload status UI
-- **Phase 3:** Adaptive bitrate compression, multi-path uploads (cellular + WiFi)
+**Phase to address:**
+Phase 1 (RBAC Design) - Must establish role hierarchy and permission model before implementing any access-controlled features.
 
 **Sources:**
-- [Video upload failure points](https://medium.com/@marketing_70317/mobile-app-failure-why-it-happens-and-what-to-do-about-it-5b86ab9e0ee3)
-- [Mobile app performance failures](https://testlio.com/blog/11-reasons-mobile-apps-fail/)
-- [Offline-first app reliability](https://www.octalsoftware.com/blog/offline-first-apps)
-- [Embedded database for offline apps](https://www.couchbase.com/blog/offline-first-more-reliable-mobile-apps/)
+- [Role-Based Access Control Best Practices for 2026](https://www.techprescient.com/blogs/role-based-access-control-best-practices/)
+- [9 Role-Based Access Management Tips to Prevent Breaches Now](https://www.idmworks.com/insight/role-based-access-management/)
 
 ---
 
-### Pitfall 4: Push Notification Delivery Failures for SLA-Critical Alerts
+### Pitfall 4: Audit Logs That Don't Meet Compliance Standards
 
 **What goes wrong:**
-Attorney commits to SLA guarantees ("respond within 30 minutes") but never receives notification when user needs help. Push notification fails due to OS restrictions, token expiry, or FCM/APNs "best effort" delivery. Attorney faces malpractice liability, user faces harm.
+System logs admin actions but lacks required fields for legal compliance: missing precise timestamps, user locations, or action context. During a privilege dispute or compliance audit, logs are insufficient to demonstrate proper access controls. Different regulations require different retention periods: HIPAA requires 6 years, SEC requires 6 years, PCI requires 1 year, SOX requires 7 years.
 
 **Why it happens:**
-- FCM and APNs provide only "best effort" quality of service (NO delivery guarantees)
-- Device/OS restrictions: Doze mode, Adaptive Battery, OEM customizations (Xiaomi, Oppo, Vivo, Samsung)
-- iOS Focus modes, permission denials, APNs mismatches
-- Token lifecycle failures (tokens expire after 270 days, change on app reinstall, restore, data clear)
-- No fallback channel when push fails
-- Cannot trace delivery status end-to-end ("I never got it" complaints)
-- 20-40% of push notifications fail due to device/OS restrictions
+Teams implement logging as an afterthought ("just log to console") without understanding retention, integrity, and content requirements. Logs must be tamper-evident but are often stored in the same database as application data where admins can modify them. GDPR compliance requires MFA for all admin accounts and audit logs serve as evidence.
 
-**Consequences:**
-- Attorney misses SLA commitment (malpractice liability)
-- User faces harm without attorney support (personal injury, unlawful detention)
-- Platform liability for failed delivery
-- Attorney cancels account, warns other attorneys
-- Regulatory penalties for SLA failures in regulated industries
-- Loss of platform credibility
+**How to avoid:**
+- **Log structure must capture**: timestamp (with timezone), user_id, user_role, action_type, resource_id, resource_type, ip_address, user_agent, outcome (success/failure)
+- **Store logs in append-only, tamper-evident storage** (separate from main application database)
+- **Implement 7-year retention** (longest common requirement) with hot/cold storage strategy:
+  - Hot storage: 90 days minimum
+  - Cold storage: 7 years for compliance
+- **Add privileged-access-specific logging**: which evidence files were viewed, when, by whom, under what authorization
+- **Test log completeness**: "Can we reconstruct who accessed what, when, and why?"
 
-**Prevention:**
+**Warning signs:**
+- Logging code uses `console.log()` or general application logger
+- No defined log schema or required fields
+- Logs stored in same database as application data (can be tampered with)
+- No retention policy documented
+- Audit log UI shows "who did what" but not "under what authority" or "accessing what specific resource"
 
-1. **Multi-channel notification strategy with automatic fallback:**
-   - Primary: Push notification
-   - Fallback 1 (30 seconds): SMS if push undelivered
-   - Fallback 2 (2 minutes): Phone call if SMS undelivered
-   - Fallback 3 (5 minutes): Email
-   - Continue escalating until delivery confirmed
-
-2. **Implement delivery receipts and tracking:**
-   - Real-time delivery tracking for every notification
-   - Delivery confirmation from device back to server
-   - Dashboard showing delivery success rate per attorney
-   - Alerts to platform admin if delivery rate drops below threshold
-   - Detailed failure reasons (token expired, permission denied, network failure)
-
-3. **Proactive token lifecycle management:**
-   - Automatic token refresh before 270-day expiry
-   - Detect token changes on app reinstall/restore
-   - Prompt user to re-enable notifications if permission revoked
-   - Test notification delivery on attorney onboarding
-
-4. **Dead-letter queue and retry logic:**
-   - Failed notifications go to dead-letter queue
-   - Retry with exponential backoff
-   - Automatic escalation to fallback channel after N retries
-   - Alert platform admin to persistent delivery failures
-
-5. **Transparent SLA monitoring for attorneys:**
-   - Real-time dashboard showing notification delivery success rate
-   - Warnings if delivery reliability drops below SLA threshold
-   - Test notification feature so attorneys can verify their setup
-   - Automatic SLA exception if platform notification failure (attorney not penalized)
-
-**Detection signals:**
-- Attorney reports "never received notification" but logs show sent
-- Delivery success rate below 95% for any attorney
-- High rate of token expiry or invalidity
-- User escalations to secondary contact methods
-- SLA breach incidents correlated with notification failures
-
-**Phase mapping:**
-- **Phase 1 (MVP):** SMS fallback for critical alerts, basic delivery tracking
-- **Phase 2:** Multi-channel escalation, delivery receipts, token lifecycle management
-- **Phase 3:** Dead-letter queues, SLA monitoring dashboard, proactive failure detection
+**Phase to address:**
+Phase 1 (Admin Foundation) - Audit logging infrastructure must be established before any privileged access features are built.
 
 **Sources:**
-- [Push notification delivery failures 2026](https://www.sashido.io/en/blog/web-push-notifications-platform-playbook-2026)
-- [Common push notification issues](https://www.fegno.com/common-push-notification-delivery-issues-and-how-to-fix-them/)
-- [Why push notification architecture fails](https://www.netguru.com/blog/why-mobile-push-notification-architecture-fails)
-- [Push notification delivery guarantees](https://nexussupport.peoplesafe.co.uk/hc/en-gb/articles/35981267874193-Delivery-push-notifications-are-not-guaranteed-why)
+- [What Is an Audit Log for Compliance? [Includes Solutions]](https://www.kiteworks.com/regulatory-compliance/audit-log/)
+- [GDPR Compliance Checklist 2026 - Guide, Templates & Audit Steps](https://securitywall.co/blog/gdpr-compliance-checklist-2026-guide-templates-audit-steps)
+- [FedRAMP Audit Log Retention Rules and Storage Options](https://www.ignyteplatform.com/blog/fedramp/fedramp-audit-log-retention/)
 
 ---
 
-### Pitfall 5: AI Bias in Incident Classification Affecting Legal Outcomes
+### Pitfall 5: Broken Access Control via Client-Side Enforcement
 
 **What goes wrong:**
-AI system misclassifies incidents based on biased training data, disproportionately flagging incidents involving people of color as "low priority" or failing to recognize civil rights violations in certain contexts. Attorneys miss critical cases, users lose access to legal support, and platform perpetuates systemic bias.
+Admin features check permissions in the frontend (hiding UI elements) but don't enforce on backend. Attackers bypass UI by calling APIs directly, gaining unauthorized access to admin functions or privileged data. Broken access control remained the #1 OWASP Top 10 vulnerability in 2026.
 
 **Why it happens:**
-- Training data reflects historical bias in legal system
-- Model trained on past legal outcomes that contain racial/ethnic disparities
-- Insufficient diverse representation in training data
-- No fairness testing across protected characteristics
-- Black-box models with no explainability
-- Mistakes by ML models perceived as graver than human errors
-- Data poisoning attacks gradually altering classifications
+Teams implement "hide this button if not admin" UI logic and assume that's sufficient access control. Backend endpoints trust that if a request arrived, it must be authorized. Improperly configured roles can create unintended privilege escalation paths where users can grant themselves additional permissions.
 
-**Consequences:**
-- Disparate impact liability under Title VII, ADA (Mobley v. Workday precedent)
-- Civil rights enforcement actions and lawsuits
-- EEOC investigations and penalties
-- Platform accused of perpetuating systemic racism
-- Loss of trust from vulnerable communities
-- State penalties under Colorado algorithmic discrimination law (effective Feb 1, 2026)
-- Regulatory fines under expanding GDPR/DPDP/BIPA frameworks
-- Reputational destruction, community boycotts
+**How to avoid:**
+- **Every protected endpoint must verify**: user identity, user role, and resource access rights
+- **Use authorization middleware** that runs before business logic: `requireRole('admin')`, `requireCaseAccess(caseId)`
+- **Principle**: "Frontend shows what's allowed; backend enforces what's allowed"
+- **Test with API clients** (curl, Postman): Can a non-admin user call admin endpoints directly?
+- **Implement centralized authorization service** rather than scattered permission checks
+- **Never trust client-provided role information** without server-side verification
 
-**Prevention:**
+**Warning signs:**
+- Permission checks only in UI components (`if (user.isAdmin) { show button }`)
+- Backend endpoints that don't validate user identity or permissions
+- Assumptions that "users can't find this endpoint"
+- No authorization testing in test suite
+- Different permission logic in frontend vs. backend
 
-1. **Mandatory human review for all AI classifications:**
-   - AI provides suggestions, never final decisions
-   - Attorney reviews and approves all incident classifications
-   - Users can flag AI classifications for review
-   - Audit trail of human override decisions
-
-2. **Fairness testing across protected characteristics:**
-   - Test model performance by race, ethnicity, gender, age, disability
-   - Require equivalent false positive/negative rates across groups
-   - Independent fairness audits before deployment
-   - Continuous monitoring for disparate impact
-
-3. **Diverse training data with bias mitigation:**
-   - Actively source diverse incident reports across demographics
-   - Balance training data to avoid historical bias replication
-   - Exclude features correlated with protected characteristics
-   - Adversarial debiasing techniques
-
-4. **Explainable AI with transparency:**
-   - Model must provide reasoning for classifications
-   - Surface features influencing decision to human reviewer
-   - Users can see why incident was classified a certain way
-   - Regular bias audits with public reporting
-
-5. **Continuous monitoring and incident response:**
-   - Real-time monitoring for classification disparities
-   - Automated alerts if disparity detected
-   - Rapid model rollback if bias discovered
-   - Public disclosure and remediation plan
-
-**Detection signals:**
-- Classification accuracy differs significantly by demographic group
-- Disproportionate "low priority" classifications for incidents involving people of color
-- User complaints about incorrect classifications
-- External audits revealing bias
-- Regulatory inquiries or complaints
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Mandatory human review, NO autonomous AI classification
-- **Phase 2:** Fairness testing framework, diverse training data sourcing
-- **Phase 3:** Explainable AI, continuous bias monitoring, public transparency reports
+**Phase to address:**
+Phase 1 (Admin Foundation) - Backend authorization framework must be established first, then frontend UI adapts to it.
 
 **Sources:**
-- [AI bias in legal decision-making](https://clp.law.harvard.edu/knowledge-hub/insights/ai-and-racial-bias-in-legal-decision-making-a-student-fellow-project/)
-- [Mobley v. Workday AI bias lawsuit](https://www.quinnemanuel.com/the-firm/publications/when-machines-discriminate-the-rise-of-ai-bias-lawsuits/)
-- [Colorado algorithmic discrimination law 2026](https://natlawreview.com/article/85-predictions-ai-and-law-2026)
-- [AI bias in civil rights cases](https://www.aclu.org/news/racial-justice/your-questions-answered-where-we-are-on-ai-regulation-and-where-we-go-from-here)
+- [Access control vulnerabilities and privilege escalation | Web Security Academy](https://portswigger.net/web-security/access-control)
+- [Rafter - Broken Access Control: OWASP Top 10 (2026)](https://rafter.so/blog/broken-access-control)
 
 ---
 
-### Pitfall 6: Multi-Jurisdictional Attorney Licensing Non-Compliance
+### Pitfall 6: Grant Reporting Without Multi-Funder Attribution
 
 **What goes wrong:**
-Platform allows attorneys to represent clients across state lines without proper licensing, creating unauthorized practice of law (UPL) violations. Platform and attorneys face regulatory sanctions, clients' legal representation is invalidated.
+Billing system tracks case activity but doesn't attribute work to specific grant funders. Grant reports show total activity, but funders require: "Show only cases funded by our grant." Without attribution, reporting requires manual sorting and risks double-counting. Legal Services Corporation requires separate reporting per grant with no overlap.
 
 **Why it happens:**
-- Treating legal services as "location-agnostic" like SaaS products
-- Not verifying attorney bar admissions by state
-- Allowing attorneys to accept cases outside their licensed jurisdictions
-- Misunderstanding multi-state practice rules (few states have reciprocity)
-- Assuming "virtual" practice bypasses jurisdiction requirements
-- No monitoring of where clients are located vs. attorney licenses
+Teams model billing as "track hours worked" without considering that legal aid organizations often have multiple funders with overlapping but distinct reporting requirements. A single case might be partially funded by federal grant A, state grant B, and private foundation C. Organizations relying on federal grants face evolving directives and compliance obligations that require proper attribution.
 
-**Consequences:**
-- Unauthorized practice of law charges (criminal in some states)
-- State Bar discipline, suspension, or disbarment
-- Platform cease-and-desist orders from state regulators
-- Client legal representation invalidated (cases must be re-litigated)
-- Malpractice liability (no insurance coverage for UPL)
-- Platform shut down by multi-state regulatory action
-- Attorneys refuse to join platform due to compliance risk
+**How to avoid:**
+- **Design case-level funding source tracking** with support for multi-funder cases
+- **Capture funding source at case intake**: "Which grant is funding this case?"
+- **Support case-level fund allocation**: "40% Grant A, 60% Grant B"
+- **Build reports with funder-as-filter built in from day one**
+- **Validate**: "Can we generate complete, non-overlapping reports for each grant funder?"
+- **Establish clear processes and timelines** for reporting per grant agreement requirements
 
-**Prevention:**
+**Warning signs:**
+- Billing schema has no `funding_source_id` or equivalent
+- Reports show organization-wide totals only
+- No plan for cases funded by multiple sources
+- Testing data uses only single funder
+- Grant requirements document mentions "funder-specific reporting" but schema doesn't support it
 
-1. **Strict jurisdiction verification on attorney onboarding:**
-   - Verify active bar admission in each state via state bar APIs
-   - Collect bar numbers, admission dates, disciplinary history
-   - Re-verify bar status monthly (automatic API checks)
-   - Flag attorneys with expired licenses or disciplinary actions
-
-2. **Geo-matching between client location and attorney licenses:**
-   - Capture client location on incident creation (GPS + address)
-   - Only match clients with attorneys licensed in client's state
-   - Prevent attorney from accepting case outside their jurisdictions
-   - Clear warnings if jurisdiction mismatch detected
-
-3. **Support for multi-state attorneys:**
-   - Allow attorneys to register licenses in multiple states
-   - Track which states each attorney can practice in
-   - Automatic updates when attorney gains new admissions
-   - Pro hac vice support (temporary admission with sponsorship)
-
-4. **Compliance monitoring and reporting:**
-   - Dashboard showing jurisdiction coverage by state
-   - Alerts for jurisdictions with no available attorneys
-   - Reports for attorneys showing their case jurisdiction compliance
-   - Audit trail of jurisdiction verification for regulatory review
-
-5. **Handle evolving regulatory landscape:**
-   - Track skills-based admission in 4 states + 5 pilot states
-   - Monitor regulatory reform efforts
-   - Update jurisdiction logic as rules change
-   - Legal counsel review of multi-state practice rules annually
-
-**Detection signals:**
-- Attorney accepting cases in states where not licensed
-- Client complaints about attorney jurisdiction issues
-- State Bar inquiries or investigations
-- Missing or expired bar verifications
-- Jurisdictional mismatches in case assignments
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Basic bar verification, geo-matching, hard blocks on jurisdiction mismatch
-- **Phase 2:** Automated bar status re-verification, multi-state attorney support
-- **Phase 3:** Pro hac vice support, regulatory change monitoring
+**Phase to address:**
+Phase 2 (Billing Schema) - Funder attribution must be part of initial billing design, not added later.
 
 **Sources:**
-- [Legal tech regulatory challenges](https://www.smartadvocate.com/article/regulatory-challenges-in-legal-technology)
-- [Unauthorized practice of law risks](https://www.artificiallawyer.com/2026/01/08/artificial-lawyer-predictions-2026/)
-- [Multi-state licensing developments 2026](https://www.lawnext.com/2026/01/the-10-legal-tech-trends-that-defined-2025.html)
+- [Program Description | LSC - Legal Services Corporation](https://www.lsc.gov/grants/basic-field-grant/program-description)
+- [Nonprofit Accounting for Grants: Know the Basics | NetSuite](https://www.netsuite.com/portal/resource/articles/accounting/nonprofit-accounting-grants.shtml)
 
 ---
 
-## Moderate Pitfalls
-
-Mistakes that cause delays, technical debt, or moderate legal exposure.
-
-### Pitfall 7: Inadequate Disaster Recovery for Critical Evidence
+### Pitfall 7: Billing System That Ignores Existing Case States
 
 **What goes wrong:**
-Primary data center fails, evidence is lost or inaccessible for hours/days. Users in crisis cannot access evidence, attorneys miss court deadlines, platform breaches SLAs.
+New billing system deploys but can't handle cases in complex existing states: cases closed before billing system existed, cases with partial work done, cases transferred between attorneys, cases with work done but not yet billed. Migration treats all cases uniformly rather than respecting their lifecycle positions.
 
 **Why it happens:**
-- Single point of failure (no geographic redundancy)
-- Backups not tested regularly (restore failures discovered during disaster)
-- Long recovery time objectives (hours to restore, not minutes)
-- No automated failover to backup systems
-- Critical data not mirrored in real-time to secondary region
-- Evidence retention tied to single cloud provider (vendor lock-in)
+Teams design billing for "happy path" new cases without auditing existing case states in production. Migration treats all existing cases as "new" rather than respecting their actual lifecycle position. Application migration often fails when teams don't know exactly what the application includes - applications consist of more than just code, including configurations and dependencies.
 
-**Consequences:**
-- Evidence inaccessible during court proceedings (case delays, dismissals)
-- SLA breaches with financial penalties
-- Regulatory fines for inadequate data protection (finance/legal sectors)
-- Missed court filing deadlines (malpractice liability for attorneys)
-- Lost revenue during downtime ($5.4B loss in CrowdStrike 2024 outage example)
-- Reputational damage taking years to recover
+**How to avoid:**
+- **Audit existing database**: What distinct case states exist? (Open, Closed, Transferred, On-Hold, etc.)
+- **Design billing state machine that accommodates**: cases with pre-system activity, retroactive billing, state transitions
+- **Plan migration that maps existing states to billing states**: "Closed cases before X date are 'completed, no billing required'"
+- **Test with real production data** (anonymized) rather than only synthetic test data
+- **Build "ignore billing" flag** for cases that predate system and don't need tracking
+- **Implement robust data migration plan** with comprehensive backups, validation processes, and rollback plans
 
-**Prevention:**
+**Warning signs:**
+- Billing design assumes all cases start at "intake" state
+- No documented mapping from existing case states to billing states
+- Migration plan says "import all cases as 'new'"
+- Testing only uses cases created in test environment
+- No strategy for cases with work done before billing system launch
 
-1. **Multi-region active-active architecture:**
-   - Evidence replicated synchronously to 2+ geographic regions
-   - Automatic failover if primary region unavailable (sub-minute RTO)
-   - Load balancing across regions during normal operation
-   - No single point of failure in critical path
-
-2. **Continuous backup verification:**
-   - Automated backup testing on schedule (weekly minimum)
-   - Restore drills to verify RTO/RPO goals
-   - Evidence for audit compliance (scheduled testing documentation)
-   - Chain-of-custody maintained in backups
-
-3. **Tiered recovery objectives by data criticality:**
-   - Critical evidence: RTO 1 minute, RPO 0 (synchronous replication)
-   - Attorney communications: RTO 5 minutes, RPO 1 minute
-   - Analytics/reporting: RTO 1 hour, RPO 15 minutes
-
-4. **Multi-cloud strategy to avoid vendor lock-in:**
-   - Evidence stored in S3-compatible format (portable across cloud providers)
-   - Ability to failover to alternative cloud provider
-   - Contracts with multiple cloud vendors for backup capacity
-
-**Detection signals:**
-- Failed backup verification tests
-- Long restore times during drills
-- Single cloud region dependency in architecture
-- No automated failover capability
-- Missing evidence after system failures
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Multi-region replication for critical evidence, automated backups
-- **Phase 2:** Automated failover, continuous backup testing
-- **Phase 3:** Multi-cloud portability, sub-minute RTO across all data
+**Phase to address:**
+Phase 2 (Billing Implementation) - Before building billing logic, must audit and accommodate existing case states.
 
 **Sources:**
-- [Disaster recovery costs 2026](https://secureframe.com/blog/disaster-recovery-cost)
-- [Law firm backup requirements](https://wamsinc.com/law-firm-backup-services/)
-- [CrowdStrike 2024 outage lessons](https://secureframe.com/blog/disaster-recovery-cost)
-- [AWS 2025 DNS failure example](https://secureframe.com/blog/disaster-recovery-cost)
+- [5 Common Application Migration Challenges in 2026 | GO-Global](https://www.graphon.com/blog/5-common-application-migration-challenges)
+- [What is Application Migration And How to do it in 10 Steps](https://blog.invgate.com/application-migration)
 
 ---
 
-### Pitfall 8: Real-Time System Latency Exceeding User Tolerance
+## Technical Debt Patterns
 
-**What goes wrong:**
-Attorney attempts to view live video stream from user's incident but experiences 5-10+ second latency. Critical moments missed, attorney cannot provide real-time guidance, feature becomes unusable.
+Shortcuts that seem reasonable but create long-term problems.
 
-**Why it happens:**
-- Using standard HLS/DASH protocols (5-30 second latency)
-- Not optimizing for ultra-low latency streaming
-- Inadequate CDN configuration for real-time delivery
-- Network congestion without adaptive bitrate
-- Server-side processing delays before streaming
-- Geographic distance between user and attorney without edge deployment
+| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
+|----------|-------------------|----------------|-----------------|
+| Single "admin" role instead of granular RBAC | Faster MVP, simpler auth logic | Cannot delegate specific admin tasks; all admins see privileged data | Never - legal privilege requirements make this unacceptable |
+| Store audit logs in main application database | No separate logging infrastructure needed | Logs can be tampered with by admins; no compliance-grade integrity | Never - compliance requires tamper-evident logs |
+| Client-side permission checks only | Faster initial development | Security vulnerability; attackers bypass UI | Never - this is a critical security flaw |
+| Manual grant report generation from CSV exports | No reporting infrastructure needed | Hours of manual work per report; error-prone | Only during Phase 1 while building automated reporting |
+| Hardcoded funder list in application code | Faster than building funder management | Requires code deployment to add new grants; not scalable | Never - funders change frequently |
+| Billing events stored in application logs | No separate event tracking system | Cannot reconstruct billing history reliably; logs rotate/expire | Never - billing requires durable event storage |
+| Skipping historical data migration | Faster initial deployment | Cannot generate reports for pre-system periods; manual reconciliation needed | Never - grant reporting requires historical completeness |
+| Generic error messages for authorization failures | Simpler error handling | Cannot debug permission issues; may leak security information | Never - need detailed internal logging with safe user-facing messages |
 
-**Consequences:**
-- Feature advertised but unusable (false advertising)
-- Attorneys cannot provide real-time guidance during encounters
-- User safety compromised (delayed attorney response in hostile situations)
-- Attorneys distrustful of feature, don't adopt it
-- Competitor with better latency wins market
-- Wasted development investment on unusable feature
+## Integration Gotchas
 
-**Prevention:**
+Common mistakes when connecting to external services or existing system components.
 
-1. **Use ultra-low latency protocols:**
-   - WebRTC for sub-500ms latency (ideal for real-time interaction)
-   - SRT for under 1-second latency with security
-   - Avoid HLS/DASH for real-time features (acceptable only for replay)
+| Integration | Common Mistake | Correct Approach |
+|-------------|----------------|------------------|
+| Existing evidence database | Reading evidence content for admin dashboards | Query only metadata tables; never load evidence content in admin queries |
+| Email notifications for admin alerts | Sending privileged case details in email body | Send notification with case ID; require login to view details |
+| Export to CSV for grant reporting | Exporting privileged evidence details to unencrypted files | Export only non-privileged metadata; require encryption for any sensitive exports |
+| Analytics/monitoring (Sentry, LogRocket) | Sending privileged data to third-party services | Strip all case evidence from error reports; log only system events |
+| Backup systems | Backing up full database including privileged materials | Ensure backup storage has same access controls as production; encrypt at rest |
+| Single Sign-On (SSO) integration | Trusting SSO role claims without validation | Map SSO roles to internal RBAC; validate role assignments |
+| Existing user authentication | Adding admin roles without re-authentication | Require re-authentication or step-up auth for admin access |
+| Historical case data | Assuming all timestamps are in same timezone | Normalize all timestamps to UTC; document timezone conversions in migration |
 
-2. **Edge deployment for geographic proximity:**
-   - Stream servers deployed in multiple geographic regions
-   - Route users to nearest edge server
-   - Attorney connects to same edge region as user
-   - Minimize network hops between user and attorney
+## Performance Traps
 
-3. **Adaptive bitrate streaming:**
-   - Adjust quality based on network conditions
-   - Prioritize low latency over high resolution
-   - Degrade gracefully under poor connectivity
-   - User/attorney can manually reduce quality for lower latency
+Patterns that work at small scale but fail as usage grows.
 
-4. **Clear latency expectations in UI:**
-   - Display current latency to attorney
-   - Warning if latency exceeds acceptable threshold (>2 seconds)
-   - Option to switch to audio-only for lower latency
-   - Recorded video available immediately as fallback
+| Trap | Symptoms | Prevention | When It Breaks |
+|------|----------|------------|----------------|
+| Loading all cases for admin dashboard | Dashboard slow to load | Implement pagination, date range filters, and summary statistics | ~1,000+ cases |
+| Generating grant reports on-demand | Report generation times out | Pre-compute monthly summaries; generate reports asynchronously with job queue | ~5,000+ billable events |
+| Checking permissions on every database query | Slow API responses; database overload | Cache user permissions; implement row-level security in database | ~100+ concurrent users |
+| Audit logging synchronously in request path | API latency increases; requests time out | Write audit logs asynchronously to queue; process out-of-band | ~1,000+ requests/hour |
+| N+1 queries when loading case lists with billing data | Admin pages extremely slow | Use JOIN queries or data loader pattern to batch queries | ~500+ cases displayed |
+| Scanning entire cases table to find unbilled work | Queries timeout; database locks | Maintain indexed `billing_status` field; use database triggers to update | ~10,000+ cases |
+| Real-time funder allocation calculations | Report generation takes hours | Pre-calculate allocations on case update; store denormalized totals | ~1,000+ multi-funder cases |
 
-**Detection signals:**
-- User/attorney complaints about lag in live streaming
-- Latency metrics exceeding 2 seconds for >5% of streams
-- Feature usage drops after initial trial
-- Attorneys prefer recorded video over live stream
+## Security Mistakes
 
-**Phase mapping:**
-- **Phase 1 (MVP):** Recorded video only (no live streaming)
-- **Phase 2:** Live streaming with WebRTC, single region deployment
-- **Phase 3:** Multi-region edge deployment, adaptive bitrate, latency monitoring
+Domain-specific security issues beyond general web security.
 
-**Sources:**
-- [Video latency standards 2026](https://www.nanocosmos.net/blog/video-latency-real-time-streaming/)
-- [WebRTC sub-500ms latency](https://www.vplayed.com/blog/low-latency-video-streaming/)
-- [Low latency streaming protocols comparison](https://www.evercast.us/blog/low-latency-video-streaming-protocols)
+| Mistake | Risk | Prevention |
+|---------|------|------------|
+| Admin can view all cases by default | Attorney-client privilege breach; privilege waiver | Implement privilege-blind admin role; require explicit authorization for evidence access |
+| Audit logs don't capture "who authorized this access" | Cannot prove proper authorization during dispute | Log both actor and authorizer for privileged access |
+| Password-based admin access without MFA | Compromised admin account gains full system access | Require MFA for all admin roles; GDPR compliance requires MFA for admin accounts |
+| Sharing admin credentials between staff | Cannot attribute actions to individuals; audit logs meaningless | One account per human; never share credentials |
+| Exporting case data without encryption | Privileged materials exposed if export file is lost/stolen | Encrypt all exports containing case data; require password to decrypt |
+| Role assignments without expiration | Admin access persists after employee leaves or changes roles | Implement automatic role expiration; require periodic access reviews |
+| No separation between system admin and data admin | System admins gain access to privileged evidence to perform maintenance | Create "system maintenance" role that can manage infrastructure without viewing case data |
+| Admin panel accessible from public internet | Increased attack surface; credential stuffing attacks | Restrict admin panel to VPN or IP whitelist; require certificate-based auth |
+| No rate limiting on admin login | Brute force attacks succeed | Implement aggressive rate limiting and account lockout for admin endpoints |
 
----
+## UX Pitfalls
 
-### Pitfall 9: Geolocation Privacy Violations and Surveillance Concerns
+Common user experience mistakes in this domain.
 
-**What goes wrong:**
-Platform tracks user location persistently for incident reporting but violates state privacy laws, enables government surveillance without warrants, or exposes users to stalking/harassment.
+| Pitfall | User Impact | Better Approach |
+|---------|-------------|-----------------|
+| Admin dashboard shows raw database IDs | Admins cannot identify cases/users without cross-referencing | Display human-readable identifiers: case title, user name, date filed |
+| Grant reports require technical knowledge to generate | Billing staff struggle to produce required reports | Provide report templates per common grant funder requirements; one-click generation |
+| No bulk user management | Adding 10 new staff requires 10 separate admin actions | Support CSV upload for bulk user creation/role assignment |
+| Audit logs show technical action names | Admins cannot understand "UPDATE users SET role=2 WHERE id=123" | Human-readable audit trail: "Jane Doe granted Billing Admin role to John Smith" |
+| No preview before granting admin access | Admins unsure what permissions they're about to grant | Show "This role will grant access to: X, Y, Z" before confirmation |
+| Billing reports only show totals | Cannot verify report accuracy or identify specific cases | Drill-down from totals to case-level details; export case lists with totals |
+| No warning when accessing privileged data | Admin unknowingly views privileged materials | Clear visual indicators and confirmation dialogs before viewing privileged data |
+| Admin interface uses different terminology than grant requirements | Billing staff cannot map system reports to grant forms | Use grant-specific terminology; provide mapping documentation |
 
-**Why it happens:**
-- Collecting precise geolocation without informed consent
-- Retaining location history longer than necessary
-- Sharing/selling location data to third parties
-- Government access via subpoena (no warrant required for purchased data)
-- Inadequate encryption of location data in transit/at rest
-- Location tracking even when app not in active use
-- No user control over location data retention/deletion
+## "Looks Done But Isn't" Checklist
 
-**Consequences:**
-- Violations of state privacy laws (Maryland, Illinois, Massachusetts, Montana)
-- Civil suits with statutory damages per violation
-- Government surveillance enabling immigration enforcement (ICE geofencing)
-- User safety compromised (abusers tracking victims, police tracking activists)
-- ACLU/civil rights organization public opposition
-- Platform seen as surveillance tool, not protection tool
-- Federal legislation risk (Fourth Amendment Is Not For Sale Act)
+Things that appear complete but are missing critical pieces.
 
-**Prevention:**
+- [ ] **Admin Panel:** Often missing backend authorization enforcement - verify all admin endpoints check user permissions, not just UI
+- [ ] **Audit Logging:** Often missing tamper-evidence or retention policy - verify logs are append-only and have documented retention schedule
+- [ ] **Role-Based Access:** Often missing permission inheritance or role hierarchy - verify roles compose logically and don't require assigning 5 roles per user
+- [ ] **Billing System:** Often missing historical data backfill strategy - verify can generate reports for periods before system launch
+- [ ] **Grant Reporting:** Often missing funder attribution - verify can generate separate reports per grant funder without double-counting
+- [ ] **Privileged Access:** Often missing "why accessed" logging - verify audit logs capture authorization basis, not just "who accessed what"
+- [ ] **Password Security:** Often missing MFA requirement for admins - verify all privileged roles require multi-factor authentication
+- [ ] **Data Exports:** Often missing encryption - verify exported files containing case data are encrypted and password-protected
+- [ ] **Error Handling:** Often leaking privileged data in error messages - verify errors expose only non-sensitive identifiers
+- [ ] **Billing Data Integrity:** Often missing reconciliation checks - verify billing events can be traced back to source case activity
+- [ ] **Admin Session Management:** Often missing session timeout for admin users - verify admin sessions expire after inactivity
+- [ ] **Data Migration:** Often missing rollback plan - verify can restore to pre-migration state if issues discovered
 
-1. **Minimize location data collection:**
-   - Collect location only when incident created (not continuous tracking)
-   - Ask for approximate location (city/neighborhood), not precise GPS
-   - Provide option for manual location entry (no GPS required)
-   - No background location tracking when app not in use
+## Recovery Strategies
 
-2. **Strict data retention and deletion:**
-   - Retain precise location only for legal requirements period
-   - Anonymize/aggregate location data after retention period
-   - User control to delete location data from their incidents
-   - Automatic deletion of location data on user account closure
+When pitfalls occur despite prevention, how to recover.
 
-3. **No sharing or sale of location data:**
-   - Zero third-party access to location data (no analytics, no data brokers)
-   - No sale of location data under any circumstances
-   - Warrant required for government access (no subpoena compliance)
-   - Transparency reports on government data requests
+| Pitfall | Recovery Cost | Recovery Steps |
+|---------|---------------|----------------|
+| Admin accessed privileged data without authorization | HIGH | 1. Identify all accessed cases from audit logs; 2. Notify affected clients and attorneys; 3. Document breach for privilege analysis; 4. Revoke admin access; 5. Implement privilege-blind roles |
+| Billing missing historical data | MEDIUM | 1. Extract historical activity from existing database; 2. Build migration script with data validation; 3. Import with `system_recorded_at` = now, `activity_date` = historical; 4. Validate completeness with test reports |
+| Role sprawl caused permission confusion | MEDIUM | 1. Audit current user-role assignments; 2. Design simplified role hierarchy; 3. Map users from old roles to new; 4. Test permission boundaries; 5. Migrate users; 6. Remove old roles |
+| Audit logs don't meet compliance requirements | HIGH | 1. Implement compliant logging infrastructure; 2. Migrate existing logs to new system; 3. Document retention policy; 4. Cannot recover lost log data - start fresh with compliant system |
+| Grant report shows incorrect totals | LOW | 1. Identify data integrity issue (missing events, wrong attribution); 2. Fix underlying data; 3. Regenerate report; 4. Add validation checks to prevent recurrence |
+| Broken access control allowed unauthorized access | HIGH | 1. Review audit logs to determine scope of unauthorized access; 2. Implement backend authorization checks; 3. Security audit all endpoints; 4. Notify affected users if data was accessed |
+| Billing system can't handle existing case states | MEDIUM | 1. Audit all existing case states; 2. Design state mapping logic; 3. Build migration with state-aware logic; 4. Test with production data; 5. Re-run migration |
+| Multi-funder cases double-counted in reports | LOW | 1. Add funder attribution fields to schema; 2. Backfill existing cases with funder data; 3. Update reporting logic to filter by funder; 4. Regenerate affected reports |
 
-4. **Compliance with state privacy laws:**
-   - Maryland: No sale of precise geolocation (effective Oct 2025)
-   - Illinois/Massachusetts: Violations = civil suit with statutory damages
-   - Montana: No payment to law enforcement for location surveillance
-   - Multi-state compliance monitoring as laws evolve
+## Pitfall-to-Phase Mapping
 
-5. **User transparency and control:**
-   - Clear consent dialogs explaining location use
-   - In-app dashboard showing location data collected
-   - One-click location data deletion
-   - Annual reminders to review location settings
+How roadmap phases should address these pitfalls.
 
-**Detection signals:**
-- Background location access when app not in use
-- Location data older than retention policy
-- Third-party services with access to location data
-- Government data requests without warrants
-- User complaints about location tracking
+| Pitfall | Prevention Phase | Verification |
+|---------|------------------|--------------|
+| Privilege breach via admin access | Phase 1: Admin Foundation | Test: Non-privileged admin cannot view case evidence |
+| Missing audit logs | Phase 1: Admin Foundation | Test: All admin actions logged with required fields; logs survive 7 years |
+| Broken access control | Phase 1: Admin Foundation | Test: API calls with invalid role/auth are rejected by backend |
+| Role sprawl | Phase 1: Admin Foundation | Test: Total roles ≤ 7; users typically have 1-2 roles maximum |
+| Retrofit billing without historical data | Phase 2: Billing Schema | Test: Generate grant report for 2025 using historical data |
+| Grant reporting without funder attribution | Phase 2: Billing Schema | Test: Generate separate reports for each grant funder |
+| Billing ignores existing case states | Phase 2: Billing Implementation | Test: Existing closed cases have correct billing state after migration |
 
-**Phase mapping:**
-- **Phase 1 (MVP):** Minimal location collection (incident creation only), no background tracking, encrypted storage
-- **Phase 2:** User transparency dashboard, data deletion controls
-- **Phase 3:** Warrant requirements for government access, transparency reporting
+## Sources
 
-**Sources:**
-- [Geolocation privacy concerns 2026](https://www.eff.org/deeplinks/2025/04/privacy-map-how-states-are-fighting-location-surveillance)
-- [State geolocation privacy laws](https://www.wiley.law/alert-Five-Privacy-Checkpoints-to-Start-2026)
-- [ICE geofencing surveillance](https://www.aclu.org/news/privacy-technology/dhs-is-circumventing-constitution-by-buying-data-it-would-normally-need-a-warrant-to-access)
-- [Fourth Amendment Is Not For Sale Act](https://www.wyden.senate.gov/priorities/gps-act)
+### Admin Panel Security & Privilege
+- [Best practice considerations for preserving attorney-client privilege | IAPP](https://iapp.org/news/a/best-practice-considerations-for-preserving-attorney-client-privilege)
+- [Attorney-Client Privilege Issues In Privately Held Businesses](https://natlawreview.com/article/attorney-client-privilege-issues-when-directors-can-access-privileged-corporate)
+- [Role-Based Access Control Best Practices for 2026](https://www.techprescient.com/blogs/role-based-access-control-best-practices/)
+- [Access control vulnerabilities and privilege escalation | Web Security Academy](https://portswigger.net/web-security/access-control)
+- [9 Role-Based Access Management Tips to Prevent Breaches Now](https://www.idmworks.com/insight/role-based-access-management/)
+- [Rafter - Broken Access Control: OWASP Top 10 (2026)](https://rafter.so/blog/broken-access-control)
 
----
+### Audit Logging Compliance
+- [What Is an Audit Log for Compliance? [Includes Solutions]](https://www.kiteworks.com/regulatory-compliance/audit-log/)
+- [GDPR Compliance Checklist 2026 - Guide, Templates & Audit Steps](https://securitywall.co/blog/gdpr-compliance-checklist-2026-guide-templates-audit-steps)
+- [FedRAMP Audit Log Retention Rules and Storage Options](https://www.ignyteplatform.com/blog/fedramp/fedramp-audit-log-retention/)
+- [The complete compliance guide to audit logs](https://log-locker.com/en/blog/guide-to-audit-logs)
 
-### Pitfall 10: Biometric Authentication Failures in High-Stress Situations
+### Billing System Integration
+- [Step-by-Step Process to Successfully Implement a New SaaS Billing System](https://ordwaylabs.com/blog/how-to-implement-saas-billing-system/)
+- [SaaS Billing Best Practices for Smarter Revenue Management](https://billingplatform.com/blog/saas-billing-best-practices)
+- [Quote-to-Invoice Reconciliation: Solving the CPQ-to-Billing Mismatch in Salesforce](https://www.salesforceben.com/quote-to-invoice-reconciliation-solving-the-cpq-to-billing-mismatch-in-salesforce/)
+- [Electronic invoicing: the quality of your data, an invisible but crucial pillar of your 2026 compliance](https://www.ellisphere.com/en/facturation-electronique-la-qualite-de-vos-donnees-pilier-invisible-mais-determinant-de-votre-conformite-2026/)
 
-**What goes wrong:**
-User attempts to unlock app during police encounter (hands shaking, poor lighting, voice stressed) but biometric authentication fails repeatedly. User locked out of app during critical moment when they need to record evidence.
+### Grant Reporting Requirements
+- [Program Description | LSC - Legal Services Corporation](https://www.lsc.gov/grants/basic-field-grant/program-description)
+- [Nonprofit Accounting for Grants: Know the Basics | NetSuite](https://www.netsuite.com/portal/resource/articles/accounting/nonprofit-accounting-grants.shtml)
+- [Nonprofits and Associations in 2026: A Checklist for Leadership's Top 10 Legal Issues](https://www.afslaw.com/perspectives/alerts/nonprofits-and-associations-2026-checklist-leaderships-top-10-legal-issues)
 
-**Why it happens:**
-- Fingerprint sensors fail with wet/dirty/shaking hands
-- Face recognition fails in poor lighting, from angles, with sunglasses
-- Voice recognition fails with stressed/shouting voice
-- No fallback authentication method during biometric failure
-- Android 15 "Failed Authentication Lock" increases lockout time after failures
-- No high-stress mode that relaxes biometric thresholds
-
-**Consequences:**
-- User cannot record critical evidence during incident
-- Evidence loss during highest-stakes moments
-- User feels betrayed by platform during crisis
-- Word-of-mouth warnings from users ("app locked me out when I needed it")
-- Platform reputation: "doesn't work when you need it most"
-- Potential civil rights violations go undocumented
-
-**Prevention:**
-
-1. **Multi-modal biometric authentication:**
-   - Offer fingerprint, face, and voice options
-   - Allow user to configure multiple modalities
-   - Automatic fallback to alternative biometric if one fails
-   - No forced biometric-only authentication
-
-2. **Always-available PIN/password fallback:**
-   - User can always bypass biometric with PIN/password
-   - Clear "Use PIN" button during biometric authentication
-   - No lockout period for PIN attempts during incident recording
-   - Emergency access mode bypassing authentication for 911 situations
-
-3. **High-stress mode with relaxed thresholds:**
-   - Detect high-stress context (e.g., user activated "emergency record" mode)
-   - Relax biometric thresholds for faster authentication
-   - Trade slight security decrease for reliability in crisis
-   - User opt-in to high-stress mode behavior
-
-4. **Graceful degradation during authentication failures:**
-   - Allow recording to start BEFORE authentication completes
-   - Recording saved locally, authentication required only for upload/viewing
-   - User authenticates after crisis resolved, not during
-   - Core protection (recording) available even without authentication
-
-**Detection signals:**
-- High biometric failure rates in analytics
-- User complaints about lockouts during incidents
-- Emergency incident creation attempts with failed authentication
-- Increased PIN usage vs. biometric usage (signal of biometric unreliability)
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Multi-modal biometrics with mandatory PIN fallback, no lockout during incident creation
-- **Phase 2:** High-stress mode with relaxed thresholds
-- **Phase 3:** Authentication-free emergency recording with post-crisis authentication
-
-**Sources:**
-- [Biometric authentication failures 2026](https://www.calibraint.com/blog/mobile-app-authentication-2026)
-- [Android 15 failed authentication lock](https://www.biometricupdate.com/202512/more-collaboration-needed-to-secure-biometrics-and-digital-id-in-2026)
-- [Multi-modal biometric reliability](https://comparecheapssl.com/mobile-security-statistics-trends-threats-insights-for-a-safer-future/)
+### Application Migration & Integration
+- [5 Common Application Migration Challenges in 2026 | GO-Global](https://www.graphon.com/blog/5-common-application-migration-challenges)
+- [What is Application Migration And How to do it in 10 Steps](https://blog.invgate.com/application-migration)
 
 ---
-
-## Minor Pitfalls
-
-Mistakes that cause annoyance but are fixable.
-
-### Pitfall 11: SLA Limitation of Liability Clauses Exposing Attorneys
-
-**What goes wrong:**
-Platform's SLA caps liability for notification failures at $100/month service fee, but attorney faces $500K+ malpractice liability when notification failure causes them to miss client emergency. Attorney bears all risk, platform bears none.
-
-**Why it happens:**
-- Standard SaaS limitation of liability clauses copied without legal services context
-- Not consulting attorneys during contract drafting
-- Treating legal services platform like generic SaaS product
-- No insurance or indemnification for attorney malpractice risk
-- Attorney not reviewing terms carefully before committing to SLAs
-
-**Consequences:**
-- Attorneys refuse to commit to SLAs without platform reliability guarantees
-- Attorney malpractice claims after notification failures
-- Platform seen as shifting all risk to attorneys
-- Competitor with better liability terms wins market
-- Class action lawsuit from attorneys for inadequate protection
-
-**Prevention:**
-
-1. **Higher limitation of liability for legal professionals:**
-   - Standard consumer: Liability capped at 12 months fees
-   - Attorney professional accounts: Liability capped at $1M or attorney's malpractice coverage, whichever higher
-   - Transparent liability limits in attorney contract terms
-
-2. **Platform-provided E&O insurance addendum:**
-   - Platform purchases errors & omissions insurance covering attorney malpractice risk from platform failures
-   - Coverage amount disclosed to attorneys
-   - Attorneys can purchase additional coverage at cost
-
-3. **SLA credits and refunds:**
-   - Automatic service credits for SLA breaches (not requiring attorney claim)
-   - 10x monthly fee credit for critical notification failures
-   - Option for attorney to void SLA commitment after platform failure (no penalty)
-
-4. **Indemnification for platform failures:**
-   - Platform indemnifies attorneys for malpractice claims arising from platform notification/uptime failures
-   - Attorney must prove platform failure caused malpractice claim
-   - Clear claims process and fast resolution
-
-**Detection signals:**
-- Attorney complaints about liability terms during onboarding
-- Attorneys declining SLA commitments
-- Attorney requests for contract amendments
-- Competitor winning attorneys with better liability protection
-
-**Phase mapping:**
-- **Phase 1 (MVP):** Standard SaaS liability terms, disclose clearly to attorneys
-- **Phase 2:** Elevated liability caps for attorney accounts, automatic SLA credits
-- **Phase 3:** Platform E&O insurance, indemnification for platform failures
-
-**Sources:**
-- [SLA enforcement and liability](https://www.jchanglaw.com/post/sla-enforcement-making-saas-providers-accountable-for-downtime)
-- [Legal services SLA requirements](https://founderslegal.com/service-level-agreements-slas-setting-expectations-with-your-vendor/)
-- [Why service contracts fail](https://www.legalgps.com/service-agreements/service-contracts-sla-prevent-failures)
-
----
-
-### Pitfall 12: Inadequate Accessibility for Vulnerable Populations
-
-**What goes wrong:**
-Platform designed for English-speaking, tech-savvy users excludes Spanish-speaking immigrants, elderly users, users with disabilities, and low-literacy users. Core civil rights mission undermined by excluding most vulnerable populations.
-
-**Why it happens:**
-- Building for "early adopter" user persona first
-- Not testing with diverse user base
-- Assuming all users have smartphone literacy
-- English-only interface (no i18n from start)
-- Complex legal terminology without plain-language explanations
-- No voice interface for low-literacy users
-- Missing screen reader compatibility for blind users
-- ACLU interview tools found inaccessible to deaf applicants (2026 example)
-
-**Consequences:**
-- Platform excludes populations most in need of civil rights protection
-- Civil rights organizations criticize platform as perpetuating inequality
-- Regulatory risk under ADA, state accessibility laws
-- Missed market opportunity (large underserved population)
-- Reputational damage as "tech platform for privileged users"
-
-**Prevention:**
-
-1. **Design for accessibility from day one:**
-   - WCAG 2.2 AA compliance minimum
-   - Screen reader compatibility (ARIA labels, semantic HTML)
-   - Voice interface for low-literacy users
-   - Keyboard navigation (no mouse required)
-   - High contrast mode for low vision users
-
-2. **Multi-language support prioritized by demographics:**
-   - Spanish (37M speakers in US)
-   - Mandarin, Cantonese (immigration)
-   - Arabic, Haitian Creole (refugee populations)
-   - Community-sourced translations for accuracy
-
-3. **Plain-language legal content:**
-   - 6th-grade reading level for all user-facing text
-   - Legal terms explained in simple language
-   - Icons and visuals supplement text
-   - Audio explanations of key concepts
-
-4. **User testing with vulnerable populations:**
-   - Partner with community organizations serving target populations
-   - Pay vulnerable users for testing sessions
-   - Iterate based on feedback from least tech-savvy users
-   - Test with users experiencing crisis simulation (stress conditions)
-
-5. **Alternative access methods:**
-   - SMS-based incident reporting (no smartphone app required)
-   - Phone hotline for voice reporting
-   - Web browser access (not just mobile app)
-   - Community partner can submit on user's behalf
-
-**Detection signals:**
-- User base demographics don't match civil rights case demographics
-- Low adoption in immigrant communities
-- Accessibility complaints or lawsuits
-- Screen reader incompatibility detected in testing
-- Language barriers reported in support tickets
-
-**Phase mapping:**
-- **Phase 1 (MVP):** English + Spanish, WCAG 2.2 AA compliance, plain language
-- **Phase 2:** Additional languages, voice interface, SMS reporting
-- **Phase 3:** Community partner access, phone hotline, advanced accessibility features
-
-**Sources:**
-- [Legal tech accessibility challenges](https://www.getlexi.io/blog/how-legal-tech-is-closing-the-justice-gap-in-2025)
-- [ACLU AI tools inaccessible to deaf applicants](https://news.bloomberglaw.com/artificial-intelligence/ais-racial-bias-claims-tested-in-court-as-us-regulations-lag)
-- [Vulnerable populations in legal tech](https://pmc.ncbi.nlm.nih.gov/articles/PMC10879008/)
-
----
-
-## Phase-Specific Warnings
-
-| Phase | Likely Pitfall | Mitigation Strategy |
-|-------|---------------|---------------------|
-| **Phase 1: Core Evidence Capture** | Video upload failures | Offline-first architecture with embedded DB, chunked uploads, hash verification |
-| **Phase 1: Core Evidence Capture** | Chain of custody failures | Implement forensic-grade handling, immutable storage, access logging |
-| **Phase 2: Attorney Matching** | Multi-jurisdictional licensing | Strict bar verification, geo-matching, jurisdiction enforcement |
-| **Phase 2: Attorney Matching** | Push notification failures | SMS fallback for critical alerts, delivery tracking |
-| **Phase 3: AI Classification** | AI bias in incident classification | Mandatory human review, NO autonomous classification in MVP |
-| **Phase 3: Real-Time Features** | Latency exceeding tolerance | Defer live streaming to Phase 3, use WebRTC, edge deployment |
-| **Phase 4: Scale** | Disaster recovery inadequacy | Multi-region replication, automated failover, backup verification |
-| **All Phases** | Attorney-client privilege violations | Enterprise AI only, separate privilege data stores, access controls |
-
----
-
-## Confidence Assessment
-
-| Area | Confidence | Evidence |
-|------|------------|----------|
-| Evidence preservation standards | HIGH | ISO/IEC 27037:2012, multiple forensics sources, blockchain CoC research |
-| Attorney-client privilege risks | HIGH | Bloomberg Law, ACLU, New York State Bar official warnings |
-| Video upload failure modes | HIGH | GitHub discussions, mobile app development research, offline-first patterns |
-| Push notification reliability | HIGH | 2026 platform research, FCM/APNs documentation, delivery statistics |
-| AI bias legal implications | HIGH | Harvard Law, Mobley v. Workday case law, Colorado legislation, ACLU analysis |
-| Multi-state licensing | MEDIUM | Legal tech trends, bar association developments, but evolving landscape |
-| Disaster recovery | MEDIUM | General IT disaster recovery research, some legal sector specifics |
-| Real-time streaming latency | MEDIUM | Video streaming protocols research, limited legal proceedings specifics |
-| Geolocation privacy | HIGH | EFF research, state legislation, ACLU advocacy, Fourth Amendment Act |
-| Biometric authentication | MEDIUM | Mobile security research, Android 15 features, limited high-stress data |
-| SLA liability | MEDIUM | General SaaS SLA research, legal services requirements, contract analysis |
-| Accessibility | MEDIUM | Legal tech accessibility challenges, ADA requirements, ACLU findings |
-
----
-
-## Research Gaps
-
-**Areas where phase-specific research will be needed:**
-
-1. **Federal Rule of Evidence 707 (proposed):** Monitor finalization and implementation timeline for AI-generated evidence admissibility standards.
-
-2. **State-by-state attorney licensing rules:** Comprehensive audit of all 50 states + territories for multi-state practice rules, pro hac vice requirements, and reciprocity.
-
-3. **Mobile device forensics certifications:** What certifications do expert witnesses need to testify about evidence admissibility from White Panther platform?
-
-4. **Insurance products for legal tech platforms:** What E&O insurance products exist specifically for legal tech platforms mediating attorney-client relationships?
-
-5. **Community organization partnerships:** Which civil rights organizations would partner for user testing with vulnerable populations?
-
-6. **Real-world stress testing:** How do users interact with mobile apps during actual police encounters? Partner with existing apps (Mobile Justice, D.O.P.E.) for UX research.
-
----
-
-## Summary
-
-Civil rights legal tech platforms cannot tolerate failure modes that generic SaaS applications accept. Users recording police encounters cannot wait for "best effort" upload retries. Attorneys cannot accept "99% reliability" notification delivery. Courts cannot accept evidence with broken chains of custody.
-
-The pitfalls documented here represent existential risks to the platform's mission. Prevention requires:
-
-1. **Forensic-grade evidence handling from day one** (not bolted on later)
-2. **Zero-trust privilege preservation** (architectural, not procedural)
-3. **Offline-first reliability** (assume hostile network conditions)
-4. **Multi-channel notification delivery** (push notifications WILL fail)
-5. **Mandatory human oversight of AI** (never autonomous classification)
-6. **Strict multi-jurisdictional compliance** (attorney licensing is non-negotiable)
-
-Each critical pitfall should block roadmap progression until mitigated. Moderate pitfalls should be addressed before scaling. Minor pitfalls can be resolved iteratively.
-
-The margin for error is zero. This research aims to prevent learning these lessons the hard way.
+*Pitfalls research for: White Panther Admin Panel and Billing System*
+*Researched: 2026-02-11*
