@@ -630,6 +630,70 @@ export type Database = {
           }
         ]
       }
+      admin_audit_log: {
+        Row: {
+          id: string
+          admin_user_id: string
+          admin_email: string
+          action: string
+          entity_type: string
+          entity_id: string | null
+          previous_value: Json | null
+          new_value: Json | null
+          metadata: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          admin_user_id: string
+          admin_email: string
+          action: string
+          entity_type: string
+          entity_id?: string | null
+          previous_value?: Json | null
+          new_value?: Json | null
+          metadata?: Json
+          created_at?: string
+        }
+        Update: {
+          // Note: admin_audit_log is append-only, updates are blocked by trigger
+          id?: string
+          admin_user_id?: string
+          admin_email?: string
+          action?: string
+          entity_type?: string
+          entity_id?: string | null
+          previous_value?: Json | null
+          new_value?: Json | null
+          metadata?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
+      system_config: {
+        Row: {
+          id: string
+          value: Json
+          updated_by: string | null
+          updated_at: string
+          description: string | null
+        }
+        Insert: {
+          id: string
+          value: Json
+          updated_by?: string | null
+          updated_at?: string
+          description?: string | null
+        }
+        Update: {
+          id?: string
+          value?: Json
+          updated_by?: string | null
+          updated_at?: string
+          description?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -694,6 +758,13 @@ export type UploadChunkUpdate = Database['public']['Tables']['upload_chunks']['U
 export type MatchingLog = Database['public']['Tables']['matching_log']['Row']
 export type MatchingLogInsert = Database['public']['Tables']['matching_log']['Insert']
 export type MatchingLogUpdate = Database['public']['Tables']['matching_log']['Update']
+
+export type AdminAuditLog = Database['public']['Tables']['admin_audit_log']['Row']
+export type AdminAuditLogInsert = Database['public']['Tables']['admin_audit_log']['Insert']
+
+export type SystemConfig = Database['public']['Tables']['system_config']['Row']
+export type SystemConfigInsert = Database['public']['Tables']['system_config']['Insert']
+export type SystemConfigUpdate = Database['public']['Tables']['system_config']['Update']
 
 // Composite types for different views
 
