@@ -52,7 +52,7 @@ async function checkProfileComplete(userId: string): Promise<boolean> {
 }
 
 export function RootNavigator() {
-  const { session, loading: authLoading, user } = useAuth()
+  const { session, loading: authLoading, user, profileVersion } = useAuth()
   const [profileComplete, setProfileComplete] = useState<boolean | null>(null)
   const [checkingProfile, setCheckingProfile] = useState(false)
 
@@ -74,14 +74,14 @@ export function RootNavigator() {
     }
   }, [user?.id])
 
-  // Check profile completion when user changes
+  // Check profile completion when user changes or profile is updated
   useEffect(() => {
     if (session && user?.id) {
       checkProfile()
     } else {
       setProfileComplete(null)
     }
-  }, [session, user?.id, checkProfile])
+  }, [session, user?.id, checkProfile, profileVersion])
 
   // Show loading while auth or profile check is in progress
   if (authLoading || (session && checkingProfile && profileComplete === null)) {

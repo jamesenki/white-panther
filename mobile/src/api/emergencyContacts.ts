@@ -33,14 +33,19 @@ export async function getEmergencyContacts(
 export async function addEmergencyContact(
   data: EmergencyContactInsert
 ): Promise<EmergencyContact> {
+  console.log('addEmergencyContact called with:', JSON.stringify(data))
+
   // Check current contact count
   const { count, error: countError } = await supabase
     .from('emergency_contacts')
     .select('*', { count: 'exact', head: true })
     .eq('user_id', data.user_id)
 
+  console.log('Contact count check:', { count, countError })
+
   if (countError) {
-    throw countError
+    console.error('Count error:', countError)
+    throw new Error(countError.message || 'Failed to check contact count')
   }
 
   if (count !== null && count >= MAX_CONTACTS) {
@@ -48,26 +53,38 @@ export async function addEmergencyContact(
   }
 
   // Get max priority for new contact
-  const { data: existing } = await supabase
+  const { data: existing, error: priorityError } = await supabase
     .from('emergency_contacts')
     .select('priority')
     .eq('user_id', data.user_id)
     .order('priority', { ascending: false })
     .limit(1)
 
+  console.log('Priority check:', { existing, priorityError })
+
   const nextPriority = existing && existing.length > 0 ? existing[0].priority + 1 : 1
+  console.log('Next priority:', nextPriority)
+
+  const insertData = {
+    ...data,
+    priority: data.priority ?? nextPriority,
+  }
+  console.log('Inserting:', JSON.stringify(insertData))
 
   const { data: contact, error } = await supabase
     .from('emergency_contacts')
-    .insert({
-      ...data,
-      priority: data.priority ?? nextPriority,
-    })
+    .insert(insertData)
     .select()
     .single()
 
+  console.log('Insert result:', { contact, error })
+
   if (error) {
-    throw error
+    console.error('Insert error:', error)
+    console.error('Error code:', error.code)
+    console.error('Error message:', error.message)
+    console.error('Error details:', error.details)
+    throw new Error(error.message || 'Failed to add emergency contact')
   }
 
   return contact

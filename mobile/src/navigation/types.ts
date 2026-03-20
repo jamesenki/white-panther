@@ -4,8 +4,7 @@ import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigat
 
 // Auth stack params
 export type AuthStackParamList = {
-  PhoneLogin: undefined
-  VerifyOtp: { phone: string }
+  Login: undefined
 }
 
 // Profile setup stack params
@@ -48,13 +47,9 @@ export type RootStackParamList = {
 }
 
 // Screen props for auth screens
-export type PhoneLoginScreenProps = NativeStackScreenProps<
+export type LoginScreenProps = NativeStackScreenProps<
   AuthStackParamList,
-  'PhoneLogin'
->
-export type VerifyOtpScreenProps = NativeStackScreenProps<
-  AuthStackParamList,
-  'VerifyOtp'
+  'Login'
 >
 
 // Screen props for profile screens

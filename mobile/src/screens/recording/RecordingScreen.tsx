@@ -7,6 +7,7 @@ import {
   Alert,
   Linking,
   ActivityIndicator,
+  Platform,
 } from 'react-native'
 import { Camera } from 'expo-camera'
 import { useNavigation } from '@react-navigation/native'
@@ -19,6 +20,37 @@ type RecordingScreenNavigationProp = NativeStackNavigationProp<
   'Recording'
 >
 
+// Cross-platform alert
+const showAlert = (title: string, message: string, onOk?: () => void) => {
+  if (Platform.OS === 'web') {
+    if (onOk) {
+      const result = window.confirm(`${title}\n\n${message}`)
+      if (result) onOk()
+    } else {
+      window.alert(`${title}\n\n${message}`)
+    }
+  } else {
+    if (onOk) {
+      Alert.alert(title, message, [{ text: 'OK', onPress: onOk }])
+    } else {
+      Alert.alert(title, message)
+    }
+  }
+}
+
+// Web-specific permission check
+const checkWebPermissions = async (): Promise<boolean> => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    // Stop the stream immediately - we just wanted to check/request permission
+    stream.getTracks().forEach(track => track.stop())
+    return true
+  } catch (err) {
+    console.log('Web permission denied or error:', err)
+    return false
+  }
+}
+
 export function RecordingScreen() {
   const navigation = useNavigation<RecordingScreenNavigationProp>()
   const [hasPermission, setHasPermission] = useState<boolean | null>(null)
@@ -29,36 +61,64 @@ export function RecordingScreen() {
   }, [])
 
   const checkPermissions = async () => {
-    const [cameraStatus, micStatus] = await Promise.all([
-      Camera.getCameraPermissionsAsync(),
-      Camera.getMicrophonePermissionsAsync(),
-    ])
+    if (Platform.OS === 'web') {
+      // On web, we can't check permissions without requesting them
+      // So we'll start with null and let the user click to request
+      setHasPermission(null)
+      // Try to check if we already have permission
+      try {
+        const permissionStatus = await navigator.permissions.query({ name: 'camera' as PermissionName })
+        if (permissionStatus.state === 'granted') {
+          setHasPermission(true)
+        } else if (permissionStatus.state === 'denied') {
+          setHasPermission(false)
+        }
+        // If 'prompt', leave as null so user can request
+      } catch {
+        // permissions.query might not be supported, leave as null
+      }
+    } else {
+      const [cameraStatus, micStatus] = await Promise.all([
+        Camera.getCameraPermissionsAsync(),
+        Camera.getMicrophonePermissionsAsync(),
+      ])
 
-    setHasPermission(
-      cameraStatus.status === 'granted' && micStatus.status === 'granted'
-    )
+      setHasPermission(
+        cameraStatus.status === 'granted' && micStatus.status === 'granted'
+      )
+    }
   }
 
   const requestPermissions = async () => {
     setIsRequestingPermission(true)
     try {
-      const permissions = await requestRecordingPermissions()
-
-      if (permissions.camera && permissions.microphone) {
-        setHasPermission(true)
+      if (Platform.OS === 'web') {
+        const granted = await checkWebPermissions()
+        setHasPermission(granted)
+        if (!granted) {
+          showAlert(
+            'Permissions Required',
+            'Camera and microphone permissions are required to record evidence. Please allow access when prompted.'
+          )
+        }
       } else {
-        // Show alert with option to open settings
-        Alert.alert(
-          'Permissions Required',
-          'Camera and microphone permissions are required to record evidence. Please enable them in Settings.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Open Settings',
-              onPress: () => Linking.openSettings(),
-            },
-          ]
-        )
+        const permissions = await requestRecordingPermissions()
+
+        if (permissions.camera && permissions.microphone) {
+          setHasPermission(true)
+        } else {
+          Alert.alert(
+            'Permissions Required',
+            'Camera and microphone permissions are required to record evidence. Please enable them in Settings.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Open Settings',
+                onPress: () => Linking.openSettings(),
+              },
+            ]
+          )
+        }
       }
     } finally {
       setIsRequestingPermission(false)
@@ -72,6 +132,27 @@ export function RecordingScreen() {
     }
 
     navigation.navigate('RecordingActive')
+  }
+
+  // Web platform notice
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.container}>
+        <View style={styles.permissionContainer}>
+          <Text style={styles.permissionTitle}>Mobile App Required</Text>
+          <Text style={styles.permissionText}>
+            Video recording is only available on the iOS and Android mobile apps.
+            {'\n\n'}
+            Please download the White Panther app from the App Store or Google Play to use the recording feature.
+          </Text>
+          <View style={styles.webNoticeBox}>
+            <Text style={styles.webNoticeText}>
+              You can still view your cases and manage settings from the web.
+            </Text>
+          </View>
+        </View>
+      </View>
+    )
   }
 
   // Permission denied state
@@ -271,5 +352,19 @@ const styles = StyleSheet.create({
     color: '#888',
     fontSize: 14,
     textDecorationLine: 'underline',
+  },
+  webNoticeBox: {
+    marginTop: 32,
+    padding: 16,
+    backgroundColor: '#1c1c1e',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  webNoticeText: {
+    fontSize: 14,
+    color: '#aaa',
+    textAlign: 'center',
+    lineHeight: 20,
   },
 })

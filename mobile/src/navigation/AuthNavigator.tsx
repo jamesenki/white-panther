@@ -1,7 +1,6 @@
 import React from 'react'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { PhoneLoginScreen } from '@/screens/auth/PhoneLoginScreen'
-import { VerifyOtpScreen } from '@/screens/auth/VerifyOtpScreen'
+import { LoginScreen } from '@/screens/auth/LoginScreen'
 import type { AuthStackParamList } from './types'
 
 const Stack = createNativeStackNavigator<AuthStackParamList>()
@@ -15,8 +14,7 @@ export function AuthNavigator() {
         animation: 'slide_from_right',
       }}
     >
-      <Stack.Screen name="PhoneLogin" component={PhoneLoginScreen} />
-      <Stack.Screen name="VerifyOtp" component={VerifyOtpScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
     </Stack.Navigator>
   )
 }

@@ -7,9 +7,29 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Platform,
 } from 'react-native'
+
+// Cross-platform alert that works on web too
+const showAlert = (title: string, message: string, onOk?: () => void) => {
+  if (Platform.OS === 'web') {
+    if (onOk) {
+      const result = window.confirm(`${title}\n\n${message}`)
+      if (result) onOk()
+    } else {
+      window.alert(`${title}\n\n${message}`)
+    }
+  } else {
+    if (onOk) {
+      Alert.alert(title, message, [{ text: 'OK', onPress: onOk }])
+    } else {
+      Alert.alert(title, message)
+    }
+  }
+}
 import { useAuth } from '@/contexts/AuthContext'
 import { updateProfile } from '@/api/profile'
+import { ProgressSteps } from '@/components/ProgressSteps'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '@/navigation/types'
 
@@ -56,13 +76,14 @@ const TIER_OPTIONS: TierOption[] = [
 ]
 
 export function TierSelectionScreen({ navigation }: Props) {
-  const { user: authUser } = useAuth()
+  const { user: authUser, refreshProfile } = useAuth()
   const [selectedTier, setSelectedTier] = useState<Tier>('standard')
   const [saving, setSaving] = useState(false)
+  const [completed, setCompleted] = useState(false)
 
   const handleComplete = async () => {
     if (!authUser?.id) {
-      Alert.alert('Error', 'Not authenticated')
+      showAlert('Error', 'Not authenticated')
       return
     }
 
@@ -71,30 +92,57 @@ export function TierSelectionScreen({ navigation }: Props) {
     try {
       await updateProfile(authUser.id, { tier: selectedTier })
 
-      // Profile is now complete - navigation will handle showing main app
-      // The RootNavigator will detect profile completion and switch to MainNavigator
-      // For now, we need to force a refresh somehow
-      // We'll rely on the parent navigator to handle this transition
+      // Show completion screen
+      setCompleted(true)
 
-      // Navigate back to trigger re-evaluation of profile completion
-      navigation.getParent()?.reset({
-        index: 0,
-        routes: [{ name: 'Main' }],
-      })
+      // Wait for user to see the success message, then trigger navigation
+      setTimeout(() => {
+        // Trigger profile refresh which will cause RootNavigator to re-check
+        // and navigate to main app
+        refreshProfile()
+      }, 2000)
     } catch (error) {
       console.error('Failed to save tier:', error)
-      Alert.alert(
+      showAlert(
         'Error',
         error instanceof Error ? error.message : 'Failed to save tier selection'
       )
-    } finally {
       setSaving(false)
     }
   }
 
+  // Show completion screen
+  if (completed) {
+    return (
+      <View style={styles.completionContainer}>
+        <View style={styles.completionContent}>
+          <View style={styles.checkCircle}>
+            <Text style={styles.checkIcon}>✓</Text>
+          </View>
+          <Text style={styles.completionTitle}>You're all set!</Text>
+          <Text style={styles.completionSubtitle}>
+            Your profile is complete. You're now protected by White Panther.
+          </Text>
+          <ActivityIndicator
+            size="small"
+            color="#666"
+            style={styles.completionLoader}
+          />
+          <Text style={styles.completionLoading}>Loading your dashboard...</Text>
+        </View>
+      </View>
+    )
+  }
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Choose Your Plan</Text>
+    <View style={styles.container}>
+      <ProgressSteps
+        currentStep={3}
+        totalSteps={3}
+        labels={['Profile', 'Contacts', 'Plan']}
+      />
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+        <Text style={styles.title}>Choose Your Plan</Text>
       <Text style={styles.subtitle}>
         Select the protection level that works best for you. You can change this
         later in settings.
@@ -158,12 +206,13 @@ export function TierSelectionScreen({ navigation }: Props) {
         )}
       </TouchableOpacity>
 
-      <Text style={styles.disclaimer}>
-        {selectedTier === 'premium'
-          ? 'You can cancel anytime. Subscription managed through App Store.'
-          : 'You can upgrade to Premium anytime in settings.'}
-      </Text>
-    </ScrollView>
+        <Text style={styles.disclaimer}>
+          {selectedTier === 'premium'
+            ? 'You can cancel anytime. Subscription managed through App Store.'
+            : 'You can upgrade to Premium anytime in settings.'}
+        </Text>
+      </ScrollView>
+    </View>
   )
 }
 
@@ -172,9 +221,57 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
+  scrollView: {
+    flex: 1,
+  },
   content: {
     padding: 20,
-    paddingTop: 60,
+    paddingTop: 20,
+  },
+  completionContainer: {
+    flex: 1,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  completionContent: {
+    alignItems: 'center',
+  },
+  checkCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#10B981',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  checkIcon: {
+    fontSize: 40,
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  completionTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#000',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  completionSubtitle: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 32,
+  },
+  completionLoader: {
+    marginBottom: 8,
+  },
+  completionLoading: {
+    fontSize: 14,
+    color: '#999',
   },
   title: {
     fontSize: 28,

@@ -17,7 +17,7 @@ const OTP_LENGTH = 6
 const RESEND_COOLDOWN_SECONDS = 60
 
 export function VerifyOtpScreen({ route, navigation }: VerifyOtpScreenProps) {
-  const { phone } = route.params
+  const { email } = route.params
   const [otp, setOtp] = useState('')
   const [loading, setLoading] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(RESEND_COOLDOWN_SECONDS)
@@ -49,9 +49,9 @@ export function VerifyOtpScreen({ route, navigation }: VerifyOtpScreenProps) {
 
     try {
       const { error } = await supabase.auth.verifyOtp({
-        phone,
+        email,
         token: otp,
-        type: 'sms',
+        type: 'email',
       })
 
       if (error) {
@@ -85,7 +85,7 @@ export function VerifyOtpScreen({ route, navigation }: VerifyOtpScreenProps) {
 
     try {
       const { error } = await supabase.auth.signInWithOtp({
-        phone,
+        email,
       })
 
       if (error) {
@@ -93,7 +93,7 @@ export function VerifyOtpScreen({ route, navigation }: VerifyOtpScreenProps) {
         return
       }
 
-      Alert.alert('Code Sent', 'A new verification code has been sent to your phone.')
+      Alert.alert('Code Sent', 'A new verification code has been sent to your email.')
       setResendCooldown(RESEND_COOLDOWN_SECONDS)
       setOtp('')
     } catch (err) {
@@ -112,15 +112,6 @@ export function VerifyOtpScreen({ route, navigation }: VerifyOtpScreenProps) {
     }
   }
 
-  const formatPhoneDisplay = (phoneNumber: string) => {
-    // Format for display: +1 (555) 123-4567
-    const cleaned = phoneNumber.replace(/\D/g, '')
-    if (cleaned.length === 11) {
-      return `+${cleaned[0]} (${cleaned.slice(1, 4)}) ${cleaned.slice(4, 7)}-${cleaned.slice(7)}`
-    }
-    return phoneNumber
-  }
-
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -131,10 +122,10 @@ export function VerifyOtpScreen({ route, navigation }: VerifyOtpScreenProps) {
           <Text style={styles.backButtonText}>Back</Text>
         </TouchableOpacity>
 
-        <Text style={styles.title}>Enter Code</Text>
+        <Text style={styles.title}>Check your email</Text>
         <Text style={styles.subtitle}>
           We sent a verification code to{'\n'}
-          <Text style={styles.phoneNumber}>{formatPhoneDisplay(phone)}</Text>
+          <Text style={styles.email}>{email}</Text>
         </Text>
 
         <View style={styles.otpContainer}>
@@ -227,7 +218,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
     lineHeight: 24,
   },
-  phoneNumber: {
+  email: {
     fontWeight: '600',
     color: '#000',
   },

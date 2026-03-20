@@ -3,6 +3,7 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useCallback,
   ReactNode,
 } from 'react'
 import { Session, User } from '@supabase/supabase-js'
@@ -13,6 +14,8 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   signOut: () => Promise<void>
+  profileVersion: number
+  refreshProfile: () => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -25,6 +28,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [session, setSession] = useState<Session | null>(null)
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [profileVersion, setProfileVersion] = useState(0)
+
+  const refreshProfile = useCallback(() => {
+    setProfileVersion((v) => v + 1)
+  }, [])
 
   useEffect(() => {
     // Get initial session
@@ -57,6 +65,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     user,
     loading,
     signOut,
+    profileVersion,
+    refreshProfile,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

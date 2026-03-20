@@ -8,7 +8,26 @@ import {
   Alert,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from 'react-native'
+
+// Cross-platform alert that works on web too
+const showAlert = (title: string, message: string, onOk?: () => void) => {
+  if (Platform.OS === 'web') {
+    if (onOk) {
+      const result = window.confirm(`${title}\n\n${message}`)
+      if (result) onOk()
+    } else {
+      window.alert(`${title}\n\n${message}`)
+    }
+  } else {
+    if (onOk) {
+      Alert.alert(title, message, [{ text: 'OK', onPress: onOk }])
+    } else {
+      Alert.alert(title, message)
+    }
+  }
+}
 import { useAuth } from '@/contexts/AuthContext'
 import {
   getEmergencyContacts,
@@ -18,6 +37,8 @@ import {
 } from '@/api/emergencyContacts'
 import { EmergencyContactItem } from '@/components/EmergencyContactItem'
 import { AddContactModal } from '@/components/AddContactModal'
+import { ProgressSteps } from '@/components/ProgressSteps'
+import { Toast } from '@/components/Toast'
 import type { EmergencyContact } from '@/types/database'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ProfileStackParamList } from '@/navigation/types'
@@ -34,6 +55,8 @@ export function EmergencyContactsScreen({ navigation }: Props) {
   const [refreshing, setRefreshing] = useState(false)
   const [modalVisible, setModalVisible] = useState(false)
   const [editingContact, setEditingContact] = useState<EmergencyContact | null>(null)
+  const [showToast, setShowToast] = useState(false)
+  const [toastMessage, setToastMessage] = useState('')
 
   const fetchContacts = useCallback(async () => {
     if (!authUser?.id) return
@@ -43,7 +66,7 @@ export function EmergencyContactsScreen({ navigation }: Props) {
       setContacts(data)
     } catch (error) {
       console.error('Failed to fetch contacts:', error)
-      Alert.alert('Error', 'Failed to load emergency contacts')
+      showAlert('Error', 'Failed to load emergency contacts')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -75,7 +98,7 @@ export function EmergencyContactsScreen({ navigation }: Props) {
       setContacts((prev) => prev.filter((c) => c.id !== contact.id))
     } catch (error) {
       console.error('Failed to delete contact:', error)
-      Alert.alert('Error', 'Failed to delete contact')
+      showAlert('Error', 'Failed to delete contact')
     }
   }
 
@@ -85,7 +108,7 @@ export function EmergencyContactsScreen({ navigation }: Props) {
     relationship: string
   }) => {
     if (!authUser?.id) {
-      Alert.alert('Error', 'Not authenticated')
+      showAlert('Error', 'Not authenticated')
       return
     }
 
@@ -100,6 +123,8 @@ export function EmergencyContactsScreen({ navigation }: Props) {
         setContacts((prev) =>
           prev.map((c) => (c.id === editingContact.id ? updated : c))
         )
+        setToastMessage('Contact updated!')
+        setShowToast(true)
       } else {
         // Add new contact
         const newContact = await addEmergencyContact({
@@ -109,10 +134,12 @@ export function EmergencyContactsScreen({ navigation }: Props) {
           relationship: data.relationship,
         })
         setContacts((prev) => [...prev, newContact])
+        setToastMessage('Contact added!')
+        setShowToast(true)
       }
     } catch (error) {
       console.error('Failed to save contact:', error)
-      Alert.alert(
+      showAlert(
         'Error',
         error instanceof Error ? error.message : 'Failed to save contact'
       )
@@ -121,21 +148,46 @@ export function EmergencyContactsScreen({ navigation }: Props) {
   }
 
   const handleContinue = () => {
-    navigation.navigate('TierSelection')
+    if (contacts.length === 0) {
+      showAlert(
+        'Contact Required',
+        'Please add at least one emergency contact before continuing.'
+      )
+      return
+    }
+
+    showAlert(
+      'Contacts Saved',
+      `${contacts.length} emergency contact${contacts.length > 1 ? 's' : ''} saved successfully.`,
+      () => navigation.navigate('TierSelection')
+    )
   }
 
   const canAddMore = contacts.length < MAX_CONTACTS
+  const canContinue = contacts.length > 0
 
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color="#000" />
+        <Text style={styles.loadingText}>Loading contacts...</Text>
       </View>
     )
   }
 
   return (
     <View style={styles.container}>
+      <ProgressSteps
+        currentStep={2}
+        totalSteps={3}
+        labels={['Profile', 'Contacts', 'Plan']}
+      />
+      <Toast
+        visible={showToast}
+        message={toastMessage}
+        type="success"
+        onHide={() => setShowToast(false)}
+      />
       <View style={styles.header}>
         <Text style={styles.title}>Emergency Contacts</Text>
         <Text style={styles.subtitle}>
@@ -164,6 +216,9 @@ export function EmergencyContactsScreen({ navigation }: Props) {
               Add contacts who should be notified when you start recording in an
               emergency.
             </Text>
+            <View style={styles.requiredBadge}>
+              <Text style={styles.requiredText}>At least 1 contact required</Text>
+            </View>
           </View>
         }
         refreshControl={
@@ -182,10 +237,13 @@ export function EmergencyContactsScreen({ navigation }: Props) {
         )}
 
         <TouchableOpacity
-          style={styles.continueButton}
+          style={[styles.continueButton, !canContinue && styles.continueButtonDisabled]}
           onPress={handleContinue}
+          disabled={!canContinue}
         >
-          <Text style={styles.continueButtonText}>Continue</Text>
+          <Text style={[styles.continueButtonText, !canContinue && styles.continueButtonTextDisabled]}>
+            {canContinue ? 'Continue' : 'Add a contact to continue'}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -209,6 +267,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#fff',
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#666',
   },
   header: {
     paddingHorizontal: 20,
@@ -255,6 +318,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
+  requiredBadge: {
+    marginTop: 16,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+  },
+  requiredText: {
+    fontSize: 13,
+    color: '#92400E',
+    fontWeight: '600',
+  },
   footer: {
     paddingHorizontal: 20,
     paddingBottom: 40,
@@ -285,5 +362,11 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  continueButtonDisabled: {
+    backgroundColor: '#e5e7eb',
+  },
+  continueButtonTextDisabled: {
+    color: '#9ca3af',
   },
 })
